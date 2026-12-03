@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { expect } from 'chai';
 
-import { PaystackProvider } from '../../src/modules/payments/payment-provider.js';
+import { PaystackProvider, validPaystackSignature } from '../../src/modules/payments/payment-provider.js';
 
 function requestUrl(input: Parameters<typeof fetch>[0]): string {
   return typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -45,6 +45,22 @@ describe('provisional Paystack adapter contract', () => {
     expect(provider.verifyWebhook(raw, signature)).to.equal(true);
     expect(provider.verifyWebhook(Buffer.from('changed'), signature)).to.equal(false);
     expect(provider.webhookReference(raw)).to.equal('aec_test_reference');
+    expect(provider.webhookReference(Buffer.from('{"event":"refund.processed","data":{"transaction_reference":"aec_test_reference"}}'))).to.equal('aec_test_reference');
+    expect(provider.webhookReference(Buffer.from('{"event":"ping","data":{}}'))).to.equal('__ignored__');
+  });
+
+  it('verifies current timestamped Paystack signatures and rejects stale or altered events', () => {
+    const raw = Buffer.from('{"event":"charge.success","data":{"reference":"aec_test_reference"}}');
+    const now = Math.floor(Date.now() / 1000);
+    const secret = 'whsec_test-signing-secret';
+    const digest = createHmac('sha512', secret).update(`${now}.`).update(raw).digest('hex');
+    const header = `t=${now},v1=whk_test:${digest}`;
+    const currentProvider = new PaystackProvider('approved-test-merchant', 'test-only-provider-secret', secret);
+    expect(validPaystackSignature(raw, header, secret, now)).to.equal(true);
+    expect(currentProvider.verifyWebhook(raw, undefined, header)).to.equal(true);
+    expect(validPaystackSignature(raw, header, secret, now + 301)).to.equal(false);
+    expect(currentProvider.verifyWebhook(Buffer.from('changed'), undefined, header)).to.equal(false);
+    expect(currentProvider.verifyWebhook(raw, undefined, `t=${now},v1=whk_test:${'0'.repeat(128)}`)).to.equal(false);
   });
 
   it('requires a separate refund lookup before treating a Paystack response as completed', async () => {

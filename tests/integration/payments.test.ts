@@ -8,7 +8,7 @@ import { loadEnvironment } from '../../src/config/environment.js';
 import { createDatabase, createDatabaseProbe } from '../../src/database/connection.js';
 import { M03_POSTMAN_SERVICE_ID } from '../../src/database/fixtures/m03-postman-fixtures.js';
 import { createLogger } from '../../src/logging/logger.js';
-import { FakePaymentProvider } from '../../src/modules/payments/payment-provider.js';
+import { FakePaymentProvider, PaystackProvider } from '../../src/modules/payments/payment-provider.js';
 import { createPaymentsRouter } from '../../src/modules/payments/payments.routes.js';
 import { PaymentsService } from '../../src/modules/payments/payments.service.js';
 import { signToken } from '../../src/security/auth-crypto.js';
@@ -239,5 +239,22 @@ describe('M05 payment and approval integration', () => {
     const payments = await request(app).get(`/api/v1/bookings/${nextBooking}/payments`).set('Authorization', customerToken);
     expect(payments.body.data.paymentStatus).to.equal('failed');
     expect(payments.body.data.attempts[0].state).to.equal('failed');
+  });
+
+  it('accepts current Paystack webhook signatures through the raw HTTP route', async () => {
+    const signingSecret = 'whsec_test-integration-signing-secret';
+    const paystack = new PaystackProvider('local-test-merchant', 'test-only-api-secret', signingSecret);
+    const paystackApp = createApp({ environment: env, logger: createLogger('silent'), databaseProbe: createDatabaseProbe(db),
+      apiRouter: createPaymentsRouter(db, env, { provider: paystack }) });
+    const raw = '{"event":"ping","data":{}}';
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = createHmac('sha512', signingSecret).update(`${timestamp}.`).update(raw).digest('hex');
+    const send = (header: string) => request(paystackApp).post('/api/v1/payments/webhooks/paystack')
+      .set('Content-Type', 'application/json').set('Paystack-Signature', header).serialize((value) => String(value)).send(raw);
+    const accepted = await send(`t=${timestamp},v1=whk_test:${signature}`);
+    expect(accepted.status).to.equal(200);
+    const duplicate = await send(`t=${timestamp},v1=whk_test:${signature}`);
+    expect(duplicate.body.data.duplicate).to.equal(true);
+    expect((await send(`t=${timestamp - 301},v1=whk_test:${signature}`)).status).to.equal(401);
   });
 });

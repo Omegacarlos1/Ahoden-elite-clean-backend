@@ -92,19 +92,22 @@ export class PaymentsService {
     return { bookingId, paymentStatus: booking.payment_status, attempts: attempts.map(safeAttempt) };
   }
 
-  async receiveWebhook(raw: Buffer, signature: string | undefined): Promise<{ duplicate: boolean }> {
-    if (!this.provider.verifyWebhook(raw, signature)) throw new AppError(401, 'INVALID_SIGNATURE', 'Invalid webhook signature.');
+  async receiveWebhook(raw: Buffer, signature: string | undefined, timestampedSignature?: string): Promise<{ duplicate: boolean }> {
+    if (!this.provider.verifyWebhook(raw, signature, timestampedSignature)) throw new AppError(401, 'INVALID_SIGNATURE', 'Invalid webhook signature.');
     let reference: string;
     try { reference = this.provider.webhookReference(raw); } catch { throw new AppError(400, 'INVALID_EVENT', 'Invalid webhook event.'); }
     const eventKey = createHash('sha256').update(raw).digest('hex');
     try {
       await this.db('payment_inbox').insert({ id: randomUUID(), provider: this.provider.name, event_key: eventKey,
-        reference, payload_hash: eventKey, state: 'pending' });
+        reference, payload_hash: eventKey, state: reference === '__ignored__' ? 'processed' : 'pending',
+        processed_at: reference === '__ignored__' ? this.db.fn.now() : null });
     } catch (error) {
       if ((error as { code?: string }).code === 'ER_DUP_ENTRY') return { duplicate: true };
       throw error;
     }
-    try { await this.reconcile(reference); } catch { /* Durable inbox remains pending for worker retry. */ }
+    if (reference !== '__ignored__') {
+      try { await this.reconcile(reference); } catch { /* Durable inbox remains pending for worker retry. */ }
+    }
     return { duplicate: false };
   }
 

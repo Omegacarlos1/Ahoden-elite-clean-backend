@@ -19,10 +19,10 @@ const asyncRoute = (handler: RequestHandler): RequestHandler => (request, respon
 export function resolvePaymentProvider(environment: Environment): PaymentProvider | undefined {
   return environment.nodeEnv === 'production' && environment.paymentsProductionEnabled
     ? environment.paymentProvider === 'paystack' && environment.paystackSecretKey && environment.paymentMerchantContext
-      ? new PaystackProvider(environment.paymentMerchantContext, environment.paystackSecretKey)
+      ? new PaystackProvider(environment.paymentMerchantContext, environment.paystackSecretKey, environment.paystackWebhookSecret)
       : undefined
     : environment.nodeEnv === 'production' ? undefined : environment.paymentProvider === 'paystack' && environment.paystackSecretKey && environment.paymentMerchantContext
-      ? new PaystackProvider(environment.paymentMerchantContext, environment.paystackSecretKey)
+      ? new PaystackProvider(environment.paymentMerchantContext, environment.paystackSecretKey, environment.paystackWebhookSecret)
       : new FakePaymentProvider(environment.accessTokenSecret);
 }
 
@@ -45,7 +45,7 @@ export function createPaymentsRouter(database: Knex, environment: Environment, o
 
   router.post('/payments/webhooks/' + provider.name, express.raw({ type: 'application/json', limit: '100kb' }), asyncRoute(async (req, res) => {
     if (!Buffer.isBuffer(req.body)) throw new AppError(400, 'INVALID_EVENT', 'A raw JSON webhook body is required.');
-    const result = await service.receiveWebhook(req.body, req.header(provider.name === 'paystack' ? 'x-paystack-signature' : 'x-fake-signature'));
+    const result = await service.receiveWebhook(req.body, req.header(provider.name === 'paystack' ? 'x-paystack-signature' : 'x-fake-signature'), req.header('paystack-signature'));
     res.status(200).json({ data: result });
   }));
   router.post('/bookings/:bookingId/payment-attempts', asyncRoute(async (req, res) => {

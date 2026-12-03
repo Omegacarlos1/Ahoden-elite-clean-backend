@@ -16,7 +16,7 @@ export interface PaymentProvider {
   verify(reference: string): Promise<ProviderPayment>;
   refund(input: { reference: string; amountMinor: number; operationId: string }): Promise<'success' | 'pending' | 'failed'>;
   verifyRefund(operationId: string): Promise<{ status: 'success' | 'pending' | 'failed' | 'missing'; amountMinor?: number; currency?: string; transactionReference?: string }>;
-  verifyWebhook(raw: Buffer, signature: string | undefined): boolean;
+  verifyWebhook(raw: Buffer, legacySignature: string | undefined, timestampedSignature?: string): boolean;
   webhookReference(raw: Buffer): string;
 }
 
@@ -25,6 +25,28 @@ export function validHmac(raw: Buffer, signature: string | undefined, secret: st
   const expected = createHmac('sha512', secret).update(raw).digest();
   const actual = Buffer.from(signature, 'hex');
   return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+export function validPaystackSignature(raw: Buffer, header: string | undefined, secret: string, nowSeconds = Math.floor(Date.now() / 1000)): boolean {
+  if (header === undefined) return false;
+  let timestamp: number | undefined;
+  const signatures: string[] = [];
+  for (const part of header.split(',')) {
+    const separator = part.indexOf('=');
+    if (separator < 0) continue;
+    const key = part.slice(0, separator).trim();
+    const value = part.slice(separator + 1).trim();
+    if (key === 't') {
+      if (timestamp !== undefined || !/^\d+$/.test(value)) return false;
+      timestamp = Number(value);
+    } else if (key === 'v1') {
+      const colon = value.indexOf(':');
+      if (colon > 0) signatures.push(value.slice(colon + 1));
+    }
+  }
+  if (timestamp === undefined || !Number.isSafeInteger(timestamp) || Math.abs(nowSeconds - timestamp) > 300 || signatures.length === 0) return false;
+  const expected = createHmac('sha512', secret).update(`${timestamp}.`).update(raw).digest();
+  return signatures.some((signature) => /^[0-9a-f]{128}$/.test(signature) && timingSafeEqual(expected, Buffer.from(signature, 'hex')));
 }
 
 export class FakePaymentProvider implements PaymentProvider {
@@ -62,7 +84,7 @@ export class FakePaymentProvider implements PaymentProvider {
 
 export class PaystackProvider implements PaymentProvider {
   readonly name = 'paystack';
-  public constructor(readonly merchantContext: string, private readonly secret: string) {}
+  public constructor(readonly merchantContext: string, private readonly secret: string, private readonly webhookSecret?: string) {}
 
   private async call(path: string, init?: RequestInit): Promise<unknown> {
     const response = await fetch(`https://api.paystack.co${path}`, {
@@ -119,10 +141,21 @@ export class PaystackProvider implements PaymentProvider {
       ...(data.transaction_reference === undefined && data.transaction === undefined ? {} : { transactionReference: data.transaction_reference ?? String(data.transaction) }) };
   }
 
-  verifyWebhook(raw: Buffer, signature: string | undefined): boolean { return validHmac(raw, signature, this.secret); }
+  verifyWebhook(raw: Buffer, legacySignature: string | undefined, timestampedSignature?: string): boolean {
+    if (timestampedSignature !== undefined) return this.webhookSecret !== undefined && validPaystackSignature(raw, timestampedSignature, this.webhookSecret);
+    return validHmac(raw, legacySignature, this.secret);
+  }
   webhookReference(raw: Buffer): string {
-    const event = JSON.parse(raw.toString('utf8')) as { event?: string; data?: { reference?: string } };
-    if (event.event !== 'charge.success' || typeof event.data?.reference !== 'string') throw new Error('Unsupported event');
-    return event.data.reference;
+    const event = JSON.parse(raw.toString('utf8')) as { event?: string; data?: { reference?: string; transaction_reference?: string } };
+    if (typeof event.event !== 'string' || event.event.length === 0) throw new Error('Invalid event');
+    if (event.event === 'charge.success') {
+      if (typeof event.data?.reference !== 'string') throw new Error('Invalid charge event');
+      return event.data.reference;
+    }
+    if (event.event.startsWith('refund.')) {
+      if (typeof event.data?.transaction_reference !== 'string') throw new Error('Invalid refund event');
+      return event.data.transaction_reference;
+    }
+    return '__ignored__';
   }
 }

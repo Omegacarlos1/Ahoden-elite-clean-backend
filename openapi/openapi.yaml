@@ -67,7 +67,7 @@ paths:
       tags: [Payments]
       operationId: receivePaymentWebhook
       summary: Provider signed raw JSON webhook
-      description: Paystack uses x-paystack-signature HMAC SHA512. The local fake signature route is unavailable in production. Events are stored before independent provider verification.
+      description: Paystack uses timestamped Paystack-Signature with a signing secret, or the legacy x-paystack-signature while that header is still provided. The local fake signature route is unavailable in production. Events are stored before independent provider verification.
       security: []
       parameters:
         - name: provider

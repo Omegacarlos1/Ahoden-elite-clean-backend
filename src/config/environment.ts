@@ -29,6 +29,7 @@ const environmentSchema = z
     CATALOGUE_PRODUCTION_ACTIVATION_ENABLED: z.enum(['true', 'false']).default('false')
     ,PAYMENT_PROVIDER: z.enum(['fake', 'paystack']).default('fake')
     ,PAYSTACK_SECRET_KEY: z.string().min(1).optional()
+    ,PAYSTACK_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional()
     ,PAYMENT_MERCHANT_CONTEXT: z.string().min(1).optional()
     ,PAYMENTS_PRODUCTION_ENABLED: z.enum(['true', 'false']).default('false')
   })
@@ -95,6 +96,7 @@ export interface Environment {
   catalogueProductionActivationEnabled: boolean;
   paymentProvider: 'fake' | 'paystack';
   paystackSecretKey?: string;
+  paystackWebhookSecret?: string;
   paymentMerchantContext?: string;
   paymentsProductionEnabled: boolean;
 }
@@ -157,6 +159,7 @@ export function loadEnvironment(source: NodeJS.ProcessEnv = process.env): Enviro
       parsed.CATALOGUE_PRODUCTION_ACTIVATION_ENABLED === 'true',
     paymentProvider: parsed.PAYMENT_PROVIDER,
     ...(parsed.PAYSTACK_SECRET_KEY === undefined ? {} : { paystackSecretKey: parsed.PAYSTACK_SECRET_KEY }),
+    ...(parsed.PAYSTACK_WEBHOOK_SECRET === undefined ? {} : { paystackWebhookSecret: parsed.PAYSTACK_WEBHOOK_SECRET }),
     ...(parsed.PAYMENT_MERCHANT_CONTEXT === undefined ? {} : { paymentMerchantContext: parsed.PAYMENT_MERCHANT_CONTEXT })
     ,paymentsProductionEnabled: parsed.PAYMENTS_PRODUCTION_ENABLED === 'true'
   };
