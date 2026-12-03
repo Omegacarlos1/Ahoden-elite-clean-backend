@@ -28,7 +28,7 @@
 - Payment provider interface has a local fake and a provisional Paystack adapter for hosted GHS MoMo/card, signed webhook validation, transaction verification and refund lookup. Paystack selection, network coverage, merchant identity and settlement terms still need client confirmation.
 - Customer endpoints create idempotent hosted attempts and list owned payment state. Managers request refunds/discounts with idempotency keys. Owners review, execute approved refunds and trigger reconciliation. A bounded 60-second worker also checks pending/unknown outcomes.
 - External initialize, verify and refund calls occur outside SQL transactions. State changes, history and audit commit together for creation, approval, settlement and refund transitions. No card data or provider secret is stored in API responses.
-- `PAYMENTS_PRODUCTION_ENABLED=false` is the default. Production cannot use the fake provider. Paystack activation requires the explicit gate and secret/merchant context configuration.
+- `PAYMENTS_PRODUCTION_ENABLED=false` is the default. Production cannot use the fake provider. Paystack activation requires the explicit gate and secret/merchant context configuration. Production checkout return URLs must match a configured allowed CORS origin.
 
 ## Fixtures, migrations, and forward-fix
 

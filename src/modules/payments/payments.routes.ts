@@ -52,6 +52,9 @@ export function createPaymentsRouter(database: Knex, environment: Environment, o
     const actor = await auth.requireCustomer(req);
     const key = idempotencyKey(req);
     const body = attemptBody.parse(req.body);
+    if (environment.nodeEnv === 'production' && !environment.corsOrigins.includes(new URL(body.returnUrl).origin)) {
+      throw new AppError(400, 'RETURN_URL_NOT_ALLOWED', 'The payment return URL is not allowed.');
+    }
     res.status(201).json({ data: await service.createAttempt(req, actor, uuid.parse(req.params.bookingId), key, body.method, body.returnUrl) });
   }));
   router.get('/bookings/:bookingId/payments', asyncRoute(async (req, res) => {

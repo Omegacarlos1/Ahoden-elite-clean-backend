@@ -74,6 +74,12 @@ describe('M05 payment and approval integration', () => {
   after(async () => db.destroy());
 
   it('requires ownership and idempotency; redirect never settles payment', async () => {
+    const productionEnvironment = { ...env, nodeEnv: 'production' as const, corsOrigins: ['https://approved.example'], paymentsProductionEnabled: true };
+    const productionApp = createApp({ environment: productionEnvironment, logger: createLogger('silent'), databaseProbe: createDatabaseProbe(db),
+      apiRouter: createPaymentsRouter(db, productionEnvironment, { provider }) });
+    const unapprovedReturn = await request(productionApp).post(`/api/v1/bookings/${bookingId}/payment-attempts`).set('Authorization', customerToken)
+      .set('Idempotency-Key', 'm05-return-origin-001').send({ method: 'momo', returnUrl: 'https://other.example/return' });
+    expect(unapprovedReturn.status).to.equal(400);
     const missing = await request(app).post(`/api/v1/bookings/${bookingId}/payment-attempts`).set('Authorization', customerToken).send({ method: 'momo', returnUrl: 'https://example.test/return' });
     expect(missing.status).to.equal(400);
     const created = await request(app).post(`/api/v1/bookings/${bookingId}/payment-attempts`).set('Authorization', customerToken).set('Idempotency-Key', 'm05-attempt-0001').send({ method: 'momo', returnUrl: 'https://example.test/return' });
