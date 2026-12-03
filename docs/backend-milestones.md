@@ -150,7 +150,7 @@ Next prompt: return the complete prompt from docs/prompts/M05.md.
 
 ## M05 Payments reconciliation and financial approvals
 
-Implementation status: IMPLEMENTED WITH BLOCKED VERIFICATION. Local fake adapter, MariaDB integration, Postman smoke checks and MySQL 8.4 GitHub Actions run 47145474796 pass; Paystack sandbox credentials and approved merchant/gateway selection remain outstanding. Production payment activation stays disabled.
+Implementation status: IMPLEMENTED WITH BLOCKED VERIFICATION. Local fake adapter, MariaDB integration, Postman smoke checks and MySQL 8.4 GitHub Actions run 47147439135 pass; Paystack sandbox credentials and approved merchant/gateway selection remain outstanding. Production payment activation stays disabled.
 
 Effort: 7–10 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.2, 4.6, 6.
 

@@ -21,7 +21,7 @@
 | Failed and fully refunded display states | A failed final attempt flags the booking failed; a full approved refund flags it refunded. | Local PASS |
 | Discount approval | Manager request, separate owner review, approved discount applied to checkout snapshot; late discount rejected. | Local PASS |
 | Paystack sandbox | Adapter is implemented but no approved merchant/test credentials were supplied. | BLOCKED |
-| Production-equivalent MySQL 8.4 | GitHub Actions run 47145474796 on commit `4f270fc` passed 41 integration tests and both smoke suites. The final failed-status addition is awaiting its own CI run. | Earlier commit PASS; latest PENDING |
+| Production-equivalent MySQL 8.4 | GitHub Actions run 47147439135 on commit `399aeed` passed 25 unit, 12 API, 42 integration tests and both smoke suites. | PASS |
 
 ## Implementation and API/schema changes
 
