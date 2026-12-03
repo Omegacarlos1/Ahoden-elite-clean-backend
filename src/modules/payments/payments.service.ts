@@ -134,6 +134,11 @@ export class PaymentsService {
       if (verified.status === 'failed') {
         await tx('payment_attempts').where({ id: current.id }).update({ state: 'failed', updated_at: tx.fn.now() });
         await this.repo.history(tx, { booking_id: current.booking_id, attempt_id: current.id, event: 'payment.failed', currency: current.currency, reference });
+        const outstanding = await tx<{ id: string }>('payment_attempts').where('booking_id', current.booking_id).whereNot('id', current.id)
+          .whereIn('state', ['initializing', 'pending', 'unknown']).first();
+        if (outstanding === undefined && booking.booking_status === 'pending_payment' && booking.payment_status !== 'paid') {
+          await tx('bookings').where({ id: booking.id }).update({ payment_status: 'failed', updated_at: tx.fn.now() });
+        }
       } else {
         const payable = booking.booking_status === 'pending_payment' && booking.payment_status !== 'paid' &&
           booking.reservation_expires_at !== null && new Date(booking.reservation_expires_at) > new Date();

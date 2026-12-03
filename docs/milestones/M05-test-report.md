@@ -17,21 +17,21 @@
 | `npm run build` | 0 | clean compiled build passed | Local |
 | `npm run test:unit` | 0 | 24 pass, 0 fail, 0 skip | Node/local |
 | `npm run test:api` | 0 | 12 pass, 0 fail, 0 skip | Supertest/local |
-| `npm run test:integration` | 0 | 41 pass, 0 fail, 0 skip; fresh 5-migration test schema | Real MariaDB 10.4.32 |
+| `npm run test:integration` | 0 | 42 pass, 0 fail, 0 skip; fresh 5-migration test schema | Real MariaDB 10.4.32 |
 | `npm run db:migrate` | 0 | batch 5, migration 005 applied to development | Real MariaDB 10.4.32 |
 | `postman spec lint openapi/openapi.yaml` | 0 | 0 local specification issues; remote governance unavailable | Local CLI |
 | `postman collection lint postman/Ahoden_Backend.postman_collection.json` | 0 | 0 issues | Local CLI |
 | `postman environment lint postman/Ahoden_Local.environment.json --fail-severity warning` | 0 | 0 issues | Local CLI |
 | `npm run test:postman -- --env-var baseUrl=http://127.0.0.1:3001 --no-report-events` | 0 | 21 requests, 40 assertions, 0 failures | Compiled API + MariaDB |
 | `npm run test:postman:m05 -- --env-var baseUrl=http://127.0.0.1:3002 --no-report-events` | 0 | 12 requests, 20 assertions, 0 failures | Compiled API + MariaDB + local fake |
-| GitHub Actions `backend-ci` run 47145474796 on `4f270fc` | 0 | `npm ci`, lint, typecheck, build, guarded migrations, 22 unit pass, 12 API pass, 41 integration pass, M01-M04 Postman 21/40 pass, M05 Postman 12/20 pass | Ubuntu + MySQL 8.4 |
+| GitHub Actions `backend-ci` run 47145474796 on `4f270fc` | 0 | `npm ci`, lint, typecheck, build, guarded migrations, 22 unit pass, 12 API pass, 41 integration pass, M01-M04 Postman 21/40 pass, M05 Postman 12/20 pass; latest failed-status addition awaits its own CI run | Ubuntu + MySQL 8.4 |
 | Paystack sandbox checkout/webhook/refund | not run | Blocked: no approved gateway, merchant identity or test credentials | Gateway sandbox |
 
-The unit count includes the user's pre-existing uncommitted database startup tests; those files were not created as part of M05. The 41 real-database tests include all M02-M04 prerequisite regressions plus seven M05 scenarios. The separate Postman M05 run only proves local fake checkout and negative signature handling, not paid settlement.
+The local unit count includes the user's pre-existing uncommitted database startup tests; those files were not created as part of M05. The 42 real-database tests include all M02-M04 prerequisite regressions plus eight M05 scenarios. The separate Postman M05 run only proves local fake checkout and negative signature handling, not paid settlement.
 
 ## Acceptance and regression coverage
 
-M05 real-database cases verify ownership, idempotent checkout, browser return isolation, bad raw-body signatures, amount/currency/reference/merchant mismatches, duplicate and late events, one-time settlement, owner-only review, no self approval, double-execution rejection, concurrent refund cap, partial/refund failure, unknown refund reservation, approved discount amount, late-discount rejection, and recovery after provider success with a lost initialize response. Existing M04 concurrency, M03 pricing and M02 authorization/audit suites all passed.
+M05 real-database cases verify ownership, idempotent checkout, browser return isolation, bad raw-body signatures, amount/currency/reference/merchant mismatches, duplicate and late events, one-time settlement, owner-only review, no self approval, double-execution rejection, concurrent refund cap, partial/full/refund failure, unknown refund reservation, approved discount amount, late-discount rejection, failed booking status, and recovery after provider success with a lost initialize response. Existing M04 concurrency, M03 pricing and M02 authorization/audit suites all passed.
 
 ## Failures fixed and blocked checks
 

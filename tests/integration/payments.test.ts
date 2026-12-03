@@ -219,5 +219,25 @@ describe('M05 payment and approval integration', () => {
     uncertainProvider.setVerified({ reference: stored!.reference, amountMinor: 55000, currency: 'GHS', merchantContext: uncertainProvider.merchantContext, status: 'success' });
     await new PaymentsService(db, uncertainProvider).reconcilePending();
     expect((await db<{ payment_status: string }>('bookings').where('id', nextBooking).first())!.payment_status).to.equal('paid');
+    const refund = await request(uncertainApp).post(`/api/v1/payments/${String(created.body.data.id)}/refund-requests`).set('Authorization', managerToken)
+      .set('Idempotency-Key', 'm05-full-refund-0001').send({ amountMinor: 55000, reason: 'Full refund test' });
+    expect(refund.status).to.equal(201);
+    const refundId = String(refund.body.data.id);
+    expect((await request(uncertainApp).post(`/api/v1/financial-requests/${refundId}/review`).set('Authorization', ownerToken).send({ approve: true })).status).to.equal(200);
+    expect((await request(uncertainApp).post(`/api/v1/refund-requests/${refundId}/execute`).set('Authorization', ownerToken).send({})).status).to.equal(200);
+    expect((await db<{ payment_status: string }>('bookings').where('id', nextBooking).first())!.payment_status).to.equal('refunded');
+  });
+
+  it('shows a failed booking payment when no other attempt is active', async () => {
+    const nextBooking = await clonePendingBooking('2101-03-05');
+    const created = await request(app).post(`/api/v1/bookings/${nextBooking}/payment-attempts`).set('Authorization', customerToken)
+      .set('Idempotency-Key', 'm05-failed-attempt-0001').send({ method: 'momo', returnUrl: 'https://example.test/return' });
+    expect(created.status).to.equal(201);
+    const attempt = await db<{ reference: string }>('payment_attempts').where('id', String(created.body.data.id)).first();
+    provider.setVerified({ reference: attempt!.reference, amountMinor: 55000, currency: 'GHS', merchantContext: provider.merchantContext, status: 'failed' });
+    await new PaymentsService(db, provider).reconcile(attempt!.reference);
+    const payments = await request(app).get(`/api/v1/bookings/${nextBooking}/payments`).set('Authorization', customerToken);
+    expect(payments.body.data.paymentStatus).to.equal('failed');
+    expect(payments.body.data.attempts[0].state).to.equal('failed');
   });
 });
