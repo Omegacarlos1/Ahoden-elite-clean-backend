@@ -3,6 +3,7 @@
 ## Status and scope
 
 - Status: VERIFIED
+- Client acceptance: approved by the user on 3 December 2026. Separate production business/provider decisions and deployment remain pending.
 - PRD mapping: 4.1 customer booking/history and 4.3 job assignment/state ownership
 - Prerequisite: M03 was VERIFIED, client-accepted, and merged into `main`; latest M03 commit `c7ffc7b` is an ancestor of the M04 branch baseline.
 - Branch: `feature/B04-bookings-scheduling-job-assignment`
