@@ -1,0 +1,127 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+export interface ProviderPayment {
+  reference: string;
+  amountMinor: number;
+  currency: string;
+  merchantContext: string;
+  status: 'pending' | 'success' | 'failed';
+  transactionId?: string;
+}
+
+export interface PaymentProvider {
+  readonly name: string;
+  readonly merchantContext: string;
+  initialize(input: { reference: string; amountMinor: number; currency: 'GHS'; email: string; method: 'momo' | 'card'; returnUrl: string; bookingId: string }): Promise<{ checkoutUrl: string }>;
+  verify(reference: string): Promise<ProviderPayment>;
+  refund(input: { reference: string; amountMinor: number; operationId: string }): Promise<'success' | 'pending' | 'failed'>;
+  verifyRefund(operationId: string): Promise<{ status: 'success' | 'pending' | 'failed' | 'missing'; amountMinor?: number; currency?: string; transactionReference?: string }>;
+  verifyWebhook(raw: Buffer, signature: string | undefined): boolean;
+  webhookReference(raw: Buffer): string;
+}
+
+export function validHmac(raw: Buffer, signature: string | undefined, secret: string): boolean {
+  if (signature === undefined || !/^[a-f0-9]{128}$/i.test(signature)) return false;
+  const expected = createHmac('sha512', secret).update(raw).digest();
+  const actual = Buffer.from(signature, 'hex');
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+export class FakePaymentProvider implements PaymentProvider {
+  readonly name = 'fake';
+  readonly merchantContext = 'local-test-merchant';
+  private readonly payments = new Map<string, ProviderPayment>();
+  public constructor(private readonly secret: string) {}
+
+  initialize(input: Parameters<PaymentProvider['initialize']>[0]): Promise<{ checkoutUrl: string }> {
+    this.payments.set(input.reference, {
+      reference: input.reference, amountMinor: input.amountMinor, currency: input.currency,
+      merchantContext: this.merchantContext, status: 'pending'
+    });
+    return Promise.resolve({ checkoutUrl: `https://example.test/checkout/${encodeURIComponent(input.reference)}` });
+  }
+
+  verify(reference: string): Promise<ProviderPayment> {
+    const payment = this.payments.get(reference);
+    if (payment === undefined) throw new Error('Unknown fake payment');
+    return Promise.resolve(payment);
+  }
+
+  refund(): Promise<'success' | 'pending' | 'failed'> { return Promise.resolve('success'); }
+  verifyRefund(): Promise<{ status: 'missing' }> { return Promise.resolve({ status: 'missing' }); }
+  verifyWebhook(raw: Buffer, signature: string | undefined): boolean { return validHmac(raw, signature, this.secret); }
+  webhookReference(raw: Buffer): string {
+    const event: unknown = JSON.parse(raw.toString('utf8'));
+    if (typeof event !== 'object' || event === null || !('reference' in event) || typeof event.reference !== 'string') throw new Error('Invalid event');
+    return event.reference;
+  }
+  /** Test-only provider state; webhook content never changes verification results. */
+  setVerified(payment: ProviderPayment): void { this.payments.set(payment.reference, payment); }
+  setVerifiedAt(reference: string, payment: ProviderPayment): void { this.payments.set(reference, payment); }
+}
+
+export class PaystackProvider implements PaymentProvider {
+  readonly name = 'paystack';
+  public constructor(readonly merchantContext: string, private readonly secret: string) {}
+
+  private async call(path: string, init?: RequestInit): Promise<unknown> {
+    const response = await fetch(`https://api.paystack.co${path}`, {
+      ...init,
+      headers: { Authorization: `Bearer ${this.secret}`, 'Content-Type': 'application/json', ...init?.headers },
+      signal: AbortSignal.timeout(10_000)
+    });
+    if (!response.ok) throw new Error(`Paystack HTTP ${response.status}`);
+    return response.json();
+  }
+
+  async initialize(input: Parameters<PaymentProvider['initialize']>[0]): Promise<{ checkoutUrl: string }> {
+    const result = await this.call('/transaction/initialize', { method: 'POST', body: JSON.stringify({
+      email: input.email, amount: input.amountMinor, currency: input.currency, reference: input.reference,
+      callback_url: input.returnUrl, channels: [input.method === 'momo' ? 'mobile_money' : 'card'],
+      metadata: { merchantContext: this.merchantContext, bookingId: input.bookingId }
+    }) }) as { status?: boolean; data?: { authorization_url?: string } };
+    if (result.status !== true || !result.data?.authorization_url?.startsWith('https://')) throw new Error('Invalid Paystack initialize response');
+    return { checkoutUrl: result.data.authorization_url };
+  }
+
+  async verify(reference: string): Promise<ProviderPayment> {
+    const result = await this.call(`/transaction/verify/${encodeURIComponent(reference)}`) as {
+      status?: boolean; data?: { reference?: string; amount?: number; currency?: string; status?: string; id?: number; metadata?: { merchantContext?: string } }
+    };
+    const data = result.data;
+    if (result.status !== true || data === undefined || !Number.isSafeInteger(data.amount)) throw new Error('Invalid Paystack verify response');
+    return {
+      reference: data.reference ?? '', amountMinor: data.amount!, currency: data.currency as 'GHS',
+      merchantContext: data.metadata?.merchantContext ?? '',
+      status: data.status === 'success' ? 'success' : data.status === 'failed' ? 'failed' : 'pending',
+      ...(data.id === undefined ? {} : { transactionId: String(data.id) })
+    };
+  }
+
+  async refund(input: Parameters<PaymentProvider['refund']>[0]): Promise<'success' | 'pending' | 'failed'> {
+    const result = await this.call('/refund', { method: 'POST', body: JSON.stringify({
+      transaction: input.reference, amount: input.amountMinor, reference: input.operationId
+    }) }) as { status?: boolean; data?: { status?: string } };
+    if (result.status !== true) return 'failed';
+    return result.data?.status === 'processed' ? 'success' : 'pending';
+  }
+
+  async verifyRefund(operationId: string) {
+    const result = await this.call(`/refund?reference=${encodeURIComponent(operationId)}`) as {
+      status?: boolean; data?: Array<{ reference?: string; status?: string; amount?: number; currency?: string; transaction_reference?: string; transaction?: number }>
+    };
+    const data = result.data?.find((row) => row.reference === operationId);
+    if (result.status !== true || data === undefined) return { status: 'missing' as const };
+    return { status: data.status === 'processed' ? 'success' as const : data.status === 'failed' ? 'failed' as const : 'pending' as const,
+      ...(data.amount === undefined ? {} : { amountMinor: data.amount }),
+      ...(data.currency === undefined ? {} : { currency: data.currency }),
+      ...(data.transaction_reference === undefined && data.transaction === undefined ? {} : { transactionReference: data.transaction_reference ?? String(data.transaction) }) };
+  }
+
+  verifyWebhook(raw: Buffer, signature: string | undefined): boolean { return validHmac(raw, signature, this.secret); }
+  webhookReference(raw: Buffer): string {
+    const event = JSON.parse(raw.toString('utf8')) as { event?: string; data?: { reference?: string } };
+    if (event.event !== 'charge.success' || typeof event.data?.reference !== 'string') throw new Error('Unsupported event');
+    return event.data.reference;
+  }
+}

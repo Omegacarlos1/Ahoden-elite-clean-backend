@@ -61,6 +61,8 @@ export function createApp({ environment, logger, databaseProbe, apiRouter }: App
       exposedHeaders: ['x-request-id', 'idempotency-replayed']
     })
   );
+  // Preserve the exact webhook bytes for provider HMAC verification.
+  app.use('/api/v1/payments/webhooks', express.raw({ type: 'application/json', limit: '100kb' }));
   app.use(express.json({ limit: environment.bodyLimit, strict: true }));
 
   app.use(createSystemRouter(databaseProbe));

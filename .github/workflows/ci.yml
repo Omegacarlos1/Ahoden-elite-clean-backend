@@ -82,3 +82,4 @@ jobs:
             sleep 1
           done
           npm run test:postman -- --env-var baseUrl=http://127.0.0.1:3001
+          npm run test:postman:m05 -- --env-var baseUrl=http://127.0.0.1:3001

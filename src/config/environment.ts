@@ -27,6 +27,10 @@ const environmentSchema = z
     QUOTE_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
     BOOKING_RESERVATION_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
     CATALOGUE_PRODUCTION_ACTIVATION_ENABLED: z.enum(['true', 'false']).default('false')
+    ,PAYMENT_PROVIDER: z.enum(['fake', 'paystack']).default('fake')
+    ,PAYSTACK_SECRET_KEY: z.string().min(1).optional()
+    ,PAYMENT_MERCHANT_CONTEXT: z.string().min(1).optional()
+    ,PAYMENTS_PRODUCTION_ENABLED: z.enum(['true', 'false']).default('false')
   })
   .superRefine((value, context) => {
     for (const [field, candidate] of [
@@ -60,6 +64,12 @@ const environmentSchema = z
         message: 'cannot contain a wildcard in production'
       });
     }
+    if (value.NODE_ENV === 'production' && value.PAYMENT_PROVIDER === 'fake') {
+      context.addIssue({ code: 'custom', path: ['PAYMENT_PROVIDER'], message: 'fake provider is not allowed in production' });
+    }
+    if (value.PAYMENT_PROVIDER === 'paystack' && (!value.PAYSTACK_SECRET_KEY || !value.PAYMENT_MERCHANT_CONTEXT)) {
+      context.addIssue({ code: 'custom', path: ['PAYSTACK_SECRET_KEY'], message: 'Paystack secret and merchant context are required' });
+    }
   });
 
 export interface Environment {
@@ -83,6 +93,10 @@ export interface Environment {
   quoteTtlSeconds: number;
   bookingReservationTtlSeconds: number;
   catalogueProductionActivationEnabled: boolean;
+  paymentProvider: 'fake' | 'paystack';
+  paystackSecretKey?: string;
+  paymentMerchantContext?: string;
+  paymentsProductionEnabled: boolean;
 }
 
 export class ConfigurationError extends Error {
@@ -140,7 +154,11 @@ export function loadEnvironment(source: NodeJS.ProcessEnv = process.env): Enviro
     quoteTtlSeconds: parsed.QUOTE_TTL_SECONDS,
     bookingReservationTtlSeconds: parsed.BOOKING_RESERVATION_TTL_SECONDS,
     catalogueProductionActivationEnabled:
-      parsed.CATALOGUE_PRODUCTION_ACTIVATION_ENABLED === 'true'
+      parsed.CATALOGUE_PRODUCTION_ACTIVATION_ENABLED === 'true',
+    paymentProvider: parsed.PAYMENT_PROVIDER,
+    ...(parsed.PAYSTACK_SECRET_KEY === undefined ? {} : { paystackSecretKey: parsed.PAYSTACK_SECRET_KEY }),
+    ...(parsed.PAYMENT_MERCHANT_CONTEXT === undefined ? {} : { paymentMerchantContext: parsed.PAYMENT_MERCHANT_CONTEXT })
+    ,paymentsProductionEnabled: parsed.PAYMENTS_PRODUCTION_ENABLED === 'true'
   };
 }
 

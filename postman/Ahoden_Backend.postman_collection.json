@@ -489,6 +489,102 @@
       ]
     },
     {
+      "name": "M05 Payments - Automated local fake",
+      "description": "Run after customer registration/login, M03 quote creation and M04 booking creation, before M04 cancellation. Only local fake checkout is exercised; no provider settlement or sandbox call is claimed.",
+      "item": [
+        {
+          "name": "Create hosted payment attempt - 201",
+          "request": { "method": "POST", "header": [
+            { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" },
+            { "key": "Idempotency-Key", "value": "m05-local-checkout-001" },
+            { "key": "Content-Type", "value": "application/json" }
+          ], "body": { "mode": "raw", "raw": "{\"method\":\"momo\",\"returnUrl\":\"https://example.test/payment-return\"}" }, "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payment-attempts" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 201', () => pm.response.to.have.status(201));",
+            "pm.test('checkout remains pending', () => { const d=pm.response.json().data; pm.expect(d.currency).to.eql('GHS'); pm.expect(d.state).to.eql('pending'); pm.expect(d.checkoutUrl).to.include('example.test/checkout/'); pm.environment.set('m05PaymentId', d.id); });"
+          ] } }]
+        },
+        {
+          "name": "Replay hosted payment attempt - 201",
+          "request": { "method": "POST", "header": [
+            { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" },
+            { "key": "Idempotency-Key", "value": "m05-local-checkout-001" },
+            { "key": "Content-Type", "value": "application/json" }
+          ], "body": { "mode": "raw", "raw": "{\"method\":\"momo\",\"returnUrl\":\"https://example.test/payment-return\"}" }, "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payment-attempts" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 201', () => pm.response.to.have.status(201));",
+            "pm.test('same attempt', () => pm.expect(pm.response.json().data.id).to.eql(pm.environment.get('m05PaymentId')));"
+          ] } }]
+        },
+        {
+          "name": "Read pending payment - 200",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{m02AccessToken}}" }], "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payments" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 200', () => pm.response.to.have.status(200));",
+            "pm.test('still unpaid', () => pm.expect(pm.response.json().data.paymentStatus).to.eql('pending'));"
+          ] } }]
+        },
+        {
+          "name": "Reject bad webhook signature - 401",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "x-fake-signature", "value": "invalid" }], "body": { "mode": "raw", "raw": "{\"reference\":\"forged\"}" }, "url": "{{baseUrl}}/api/v1/payments/webhooks/fake" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 401', () => pm.response.to.have.status(401));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "M05 Payments - Manual fixture flow",
+      "description": "Requires an uncancelled M05 development booking with a future reservation, customer/manager/owner role tokens, and local fake provider. The signed webhook requires a local raw-body signing harness; never place provider secrets in this export. This folder is excluded from automated smoke until a fixture lifecycle is added.",
+      "item": [
+        {
+          "name": "Create MoMo payment attempt - 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{m05CustomerAccessToken}}" },
+              { "key": "Idempotency-Key", "value": "m05-postman-attempt-001" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"method\":\"momo\",\"returnUrl\":\"{{m05ReturnUrl}}\"}" },
+            "url": "{{baseUrl}}/api/v1/bookings/{{m05BookingId}}/payment-attempts"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 201', () => pm.response.to.have.status(201));",
+            "pm.test('pending GHS attempt', () => { const d=pm.response.json().data; pm.expect(d.currency).to.eql('GHS'); pm.expect(d.state).to.be.oneOf(['pending','unknown']); pm.expect(d.amountMinor).to.be.above(0); pm.environment.set('m05PaymentId', d.id); });"
+          ] } }]
+        },
+        {
+          "name": "List owned payments - 200",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{m05CustomerAccessToken}}" }], "url": "{{baseUrl}}/api/v1/bookings/{{m05BookingId}}/payments" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));", "pm.test('attempt listed', () => pm.expect(pm.response.json().data.attempts).to.be.an('array')); "] } }]
+        },
+        {
+          "name": "Refund request - 201 after verified payment",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{m05ManagerAccessToken}}" }, { "key": "Idempotency-Key", "value": "m05-manual-refund-001" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"amountMinor\":10000,\"reason\":\"Approved cancellation\"}" }, "url": "{{baseUrl}}/api/v1/payments/{{m05PaymentId}}/refund-requests" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 201', () => pm.response.to.have.status(201));", "pm.test('approval pending', () => { const d=pm.response.json().data; pm.expect(d.state).to.eql('requested'); pm.environment.set('m05FinancialRequestId', d.id); });"] } }]
+        },
+        {
+          "name": "Manager cannot approve refund - 403",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{m05ManagerAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"approve\":true}" }, "url": "{{baseUrl}}/api/v1/financial-requests/{{m05FinancialRequestId}}/review" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 403', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "Owner approves refund - 200",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{m05OwnerAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"approve\":true}" }, "url": "{{baseUrl}}/api/v1/financial-requests/{{m05FinancialRequestId}}/review" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));", "pm.test('approved', () => pm.expect(pm.response.json().data.state).to.eql('approved')); "] } }]
+        },
+        {
+          "name": "Owner executes refund - 200",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{m05OwnerAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}" }, "url": "{{baseUrl}}/api/v1/refund-requests/{{m05FinancialRequestId}}/execute" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));", "pm.test('provider outcome recorded', () => pm.expect(pm.response.json().data.state).to.be.oneOf(['completed','unknown','failed']));"] } }]
+        },
+        {
+          "name": "Duplicate refund execution - 409",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{m05OwnerAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}" }, "url": "{{baseUrl}}/api/v1/refund-requests/{{m05FinancialRequestId}}/execute" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 409', () => pm.response.to.have.status(409));"] } }]
+        }
+      ]
+    },
+    {
       "name": "M01 Manual dependency failure",
       "description": "Stop only the local XAMPP MySQL service, start the API, then run this folder. This is intentionally excluded from the automated smoke folder.",
       "item": [

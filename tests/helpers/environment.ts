@@ -22,6 +22,8 @@ export function testEnvironment(overrides: Partial<Environment> = {}): Environme
     quoteTtlSeconds: 900,
     bookingReservationTtlSeconds: 900,
     catalogueProductionActivationEnabled: false,
+    paymentProvider: 'fake',
+    paymentsProductionEnabled: false,
     ...overrides
   };
 }

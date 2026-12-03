@@ -56,6 +56,16 @@ concurrency-safe job assignment to the M01–M03 platform.
    confirmed booking with verified paid state, which M05 will establish through
    provider verification. There is no approved-credit bypass.
 
+   M05 adds hosted GHS payment attempts, signed raw-body webhooks, independent
+   verification, a durable event inbox, and owner-reviewed financial requests.
+   `PAYMENT_PROVIDER=fake` is local/test only. Paystack is a provisional adapter;
+   `PAYMENTS_PRODUCTION_ENABLED=false` keeps production payment routes disabled
+   until the client approves the merchant, gateway, and policies. Put any Paystack
+   secret only in an ignored local or deployment secret store. A 60-second worker
+   reconciles pending/unknown attempts and unknown refunds by provider reference.
+   Browser return URLs never set paid state. See `docs/milestones/M05-summary.md`
+   for test limits and pending provider decisions.
+
 ## Verification
 
 ```powershell

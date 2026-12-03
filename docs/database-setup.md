@@ -45,6 +45,15 @@ the new operational/history records. Apply this append-only migration with
 `npm run db:migrate`; after application, schema changes require a reviewed
 forward-fix migration rather than editing migration 004.
 
+M05 migration 005 adds payment attempts, a durable webhook inbox, append-only
+payment history, and financial requests. Unique provider references and event
+keys suppress duplicate operations. Payment history rejects both update and
+delete; operational tables reject delete. Apply migration 005 with the migration
+principal after a reviewed backup. A production rollback requires a forward-fix
+migration that preserves financial history; the down migration is for isolated
+local/test recreation only. Recheck runtime account privileges and trigger
+behavior on production-equivalent MySQL before treating M05 as verified.
+
 Test seeding deletes and recreates only the `test.fixture` metadata namespace and
 idempotently inserts conspicuously labelled M03 Postman records with fixed UUIDs.
 The fixture owner is disabled and cannot log in. The XAMPP setup script also creates

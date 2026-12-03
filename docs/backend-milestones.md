@@ -150,7 +150,9 @@ Next prompt: return the complete prompt from docs/prompts/M05.md.
 
 ## M05 Payments reconciliation and financial approvals
 
-Effort: 7–10 developer days. Status: NOT STARTED. PRD mapping: 4.2, 4.6, 6.
+Implementation status: IMPLEMENTED WITH BLOCKED VERIFICATION. Local fake adapter, MariaDB integration, and Postman smoke checks pass; Paystack sandbox credentials/merchant selection and current M05 MySQL 8.4 CI evidence remain outstanding. Production payment activation stays disabled.
+
+Effort: 7–10 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.2, 4.6, 6.
 
 Deliverables: Create a provider adapter, local fake adapter and selected gateway sandbox integration. Implement hosted MoMo/card checkout, payment attempts, signed raw-body webhooks, durable event inbox, independent server verification and reconciliation retries. Match reference, amount, currency and merchant context before settlement state changes. Add owner-approved refund and discount requests, concurrency-safe execution and append-only payment history. Do not hold database transactions open during external calls; track unknown provider outcomes before retrying.
 
