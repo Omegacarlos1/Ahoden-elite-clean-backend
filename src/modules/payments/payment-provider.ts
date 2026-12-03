@@ -101,9 +101,10 @@ export class PaystackProvider implements PaymentProvider {
   async refund(input: Parameters<PaymentProvider['refund']>[0]): Promise<'success' | 'pending' | 'failed'> {
     const result = await this.call('/refund', { method: 'POST', body: JSON.stringify({
       transaction: input.reference, amount: input.amountMinor, reference: input.operationId
-    }) }) as { status?: boolean; data?: { status?: string } };
+    }) }) as { status?: boolean };
     if (result.status !== true) return 'failed';
-    return result.data?.status === 'processed' ? 'success' : 'pending';
+    // Confirm final refund amount, currency and transaction via an independent lookup.
+    return 'pending';
   }
 
   async verifyRefund(operationId: string) {

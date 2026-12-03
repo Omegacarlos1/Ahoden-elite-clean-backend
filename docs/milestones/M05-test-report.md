@@ -15,7 +15,7 @@
 | `npm run lint` | 0 | 0 errors/warnings | Local |
 | `npm run typecheck` | 0 | strict TypeScript check passed | Local |
 | `npm run build` | 0 | clean compiled build passed | Local |
-| `npm run test:unit` | 0 | 24 pass, 0 fail, 0 skip | Node/local |
+| `npm run test:unit` | 0 | 27 pass, 0 fail, 0 skip; includes three mocked Paystack HTTP contract cases | Node/local |
 | `npm run test:api` | 0 | 12 pass, 0 fail, 0 skip | Supertest/local |
 | `npm run test:integration` | 0 | 42 pass, 0 fail, 0 skip; fresh 5-migration test schema | Real MariaDB 10.4.32 |
 | `npm run db:migrate` | 0 | batch 5, migration 005 applied to development | Real MariaDB 10.4.32 |
