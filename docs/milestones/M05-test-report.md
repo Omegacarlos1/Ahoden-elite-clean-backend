@@ -4,7 +4,7 @@
 
 - Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**.
 - Date: 3 December 2026 (client timezone Africa/Lagos).
-- Runtime: Node.js 24.19.0, npm 11.x, Windows PowerShell; local XAMPP MariaDB 10.4.32. Production-equivalent MySQL 8.4 M05 CI run is pending.
+- Runtime: Node.js 24.19.0, npm 11.x, Windows PowerShell; local XAMPP MariaDB 10.4.32. Production-equivalent MySQL 8.4 GitHub Actions run 47145474796 succeeded on Ubuntu.
 - Guarded test database: `ahoden_elite_clean_test`; development migration database: `ahoden_elite_clean_dev`.
 - Payment provider evidence: local in-memory fake only. No Paystack sandbox credentials were present or used.
 
@@ -24,7 +24,7 @@
 | `postman environment lint postman/Ahoden_Local.environment.json --fail-severity warning` | 0 | 0 issues | Local CLI |
 | `npm run test:postman -- --env-var baseUrl=http://127.0.0.1:3001 --no-report-events` | 0 | 21 requests, 40 assertions, 0 failures | Compiled API + MariaDB |
 | `npm run test:postman:m05 -- --env-var baseUrl=http://127.0.0.1:3002 --no-report-events` | 0 | 12 requests, 20 assertions, 0 failures | Compiled API + MariaDB + local fake |
-| M05 GitHub Actions MySQL 8.4 | not run | Pending feature-branch push and run | Production-equivalent CI |
+| GitHub Actions `backend-ci` run 47145474796 on `4f270fc` | 0 | `npm ci`, lint, typecheck, build, guarded migrations, 22 unit pass, 12 API pass, 41 integration pass, M01-M04 Postman 21/40 pass, M05 Postman 12/20 pass | Ubuntu + MySQL 8.4 |
 | Paystack sandbox checkout/webhook/refund | not run | Blocked: no approved gateway, merchant identity or test credentials | Gateway sandbox |
 
 The unit count includes the user's pre-existing uncommitted database startup tests; those files were not created as part of M05. The 41 real-database tests include all M02-M04 prerequisite regressions plus seven M05 scenarios. The separate Postman M05 run only proves local fake checkout and negative signature handling, not paid settlement.
@@ -39,11 +39,11 @@ M05 real-database cases verify ownership, idempotent checkout, browser return is
 2. The first webhook test failed because the HMAC SHA512 validator expected 64 hex characters. It now checks 128 hex characters and timing-safe equality.
 3. The first M05 Postman run on port 3001 reached an older listener and returned three 500 responses. The clean compiled server on port 3002 passed 12 requests/20 assertions. The existing listener was left untouched.
 4. OpenAPI lint initially found three unquoted comma-containing response descriptions. They were quoted; the rerun found no local issues.
-5. Paystack sandbox and current M05 MySQL 8.4 CI checks remain unverified; no fake result is reported as sandbox evidence. Manual refund/approval Postman samples were not executed.
+5. Paystack sandbox remains unverified; no fake result is reported as sandbox evidence. Manual refund/approval Postman samples were not executed.
 
 ## Migration and rollback/forward-fix
 
-Migration 005 is additive and installed append-only payment history. Local test reset verified clean application from migration 001 through 005. A production backup, MySQL 8.4 upgrade run, trigger privilege check and forward-fix plan remain prerequisites. Do not run the down migration against financial production history.
+Migration 005 is additive and installed append-only payment history. Local test reset and MySQL 8.4 CI verified clean application from migration 001 through 005. A production backup, upgrade rehearsal against real data, trigger privilege check and forward-fix plan remain prerequisites. Do not run the down migration against financial production history.
 
 ## Next milestone prompt
 

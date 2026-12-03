@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. Local fake adapter checks pass. Paystack sandbox and M05 MySQL 8.4 CI evidence remain outstanding; this is not a verified milestone or client approval.
+- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. Local fake adapter and MySQL 8.4 CI checks pass. Paystack sandbox evidence remains outstanding; this is not a verified milestone or client approval.
 - Branch: `feature/B05-payments-reconciliation-financial-approvals`.
 - Prerequisite: M04 was technically verified and client accepted on 3 December 2026; MySQL 8.4 Actions run 41858205596 passed. M04 is not merged.
 - PRD mapping: 4.2 hosted MoMo/card, payment state and reconciliation; 4.6 discounts, refunds and audit; 6 provider integration and secure server architecture.
@@ -20,7 +20,7 @@
 | Partial/refund failure | Partial refund leaves booking paid; failed and unknown outcomes are recorded, unknown amount reserves cap. | Local PASS |
 | Discount approval | Manager request, separate owner review, approved discount applied to checkout snapshot; late discount rejected. | Local PASS |
 | Paystack sandbox | Adapter is implemented but no approved merchant/test credentials were supplied. | BLOCKED |
-| Production-equivalent MySQL 8.4 | CI workflow updated to run the M05 local fake smoke sequence. Current branch run not yet evidenced. | PENDING |
+| Production-equivalent MySQL 8.4 | GitHub Actions run 47145474796 on commit `4f270fc` passed all steps, including 41 integration tests and both smoke suites. | PASS |
 
 ## Implementation and API/schema changes
 
