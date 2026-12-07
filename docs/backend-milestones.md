@@ -150,7 +150,11 @@ Next prompt: return the complete prompt from docs/prompts/M05.md.
 
 ## M05 Payments reconciliation and financial approvals
 
-Effort: 7–10 developer days. Status: NOT STARTED. PRD mapping: 4.2, 4.6, 6.
+Implementation status: IMPLEMENTED WITH BLOCKED VERIFICATION. Local fake adapter, MariaDB integration, Postman smoke checks and MySQL 8.4 GitHub Actions run 47870521148 on the current M05 fixes pass. A 7 December 2026 manual recording shows successful GHS MoMo payment and approval checks; later Paystack evidence confirms a processed GHS 10.00 partial refund and a successful GHS 550.00 full refund, and the local backend now reconciles both after a reference-matching fix. A subsequent Paystack webhook POST returned 200 through ngrok after a dual-header verifier fix. Sandbox card, decline, and abandoned-payment scenarios lack recorded manual evidence. Approved merchant/gateway selection is still a business decision. Production payment activation stays disabled.
+
+Client acceptance: the user approved M05 on 7 December 2026 with the remaining Paystack sandbox checks deferred. This approval does not change technical status to VERIFIED, approve a production gateway/merchant, or authorize live payments or deployment. Record the deferred checks before claiming technical verification.
+
+Effort: 7–10 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.2, 4.6, 6.
 
 Deliverables: Create a provider adapter, local fake adapter and selected gateway sandbox integration. Implement hosted MoMo/card checkout, payment attempts, signed raw-body webhooks, durable event inbox, independent server verification and reconciliation retries. Match reference, amount, currency and merchant context before settlement state changes. Add owner-approved refund and discount requests, concurrency-safe execution and append-only payment history. Do not hold database transactions open during external calls; track unknown provider outcomes before retrying.
 

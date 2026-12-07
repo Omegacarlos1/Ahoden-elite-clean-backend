@@ -10,6 +10,8 @@ import { createRateLimit } from '../../http/rate-limit.js';
 import { createTotpSecret, decryptSecret, digest, encryptSecret, hashPassword, randomToken, signToken, verifyPassword, verifyToken, verifyTotp } from '../../security/auth-crypto.js';
 import { createCatalogueRouter } from '../catalogue/catalogue.routes.js';
 import { createBookingsRouter } from '../bookings/bookings.routes.js';
+import { createPaymentsRouter } from '../payments/payments.routes.js';
+import type { PaymentProvider } from '../payments/payment-provider.js';
 
 type Role = 'customer' | 'cleaner' | 'manager' | 'admin' | 'owner';
 interface UserRow { id: string; email: string; display_name: string; password_hash: string; role: Role; status: 'active' | 'disabled' | 'mfa_pending'; mfa_secret_encrypted: string | null; mfa_verified_at: Date | null; }
@@ -36,7 +38,7 @@ async function audit(tx: Knex.Transaction, request: Request, action: string, ent
   await tx('audit_events').insert({ actor_user_id: actor ?? null, action, entity_type: entityType, entity_id: entityId, before_state: before === undefined ? null : JSON.stringify(before), after_state: after === undefined ? null : JSON.stringify(after), reason: reason ?? null, request_id: getRequestId(request) });
 }
 
-export function createAuthRouter(database: Knex, environment: Environment, delivery: Delivery = noOpDelivery): Router {
+export function createAuthRouter(database: Knex, environment: Environment, delivery: Delivery = noOpDelivery, paymentProvider?: PaymentProvider): Router {
   const router = Router();
   const sensitiveLimit = createRateLimit(20, 15 * 60_000);
   const requireUser = async (request: Request): Promise<UserRow> => {
@@ -113,5 +115,6 @@ export function createAuthRouter(database: Knex, environment: Environment, deliv
 
   router.use(createCatalogueRouter(database, environment));
   router.use(createBookingsRouter(database, environment));
+  router.use(createPaymentsRouter(database, environment, paymentProvider === undefined ? {} : { provider: paymentProvider }));
   return router;
 }

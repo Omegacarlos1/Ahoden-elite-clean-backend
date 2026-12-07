@@ -8,22 +8,36 @@ import {
 } from './config/environment.js';
 import { createDatabase, createDatabaseProbe } from './database/connection.js';
 import { createLogger } from './logging/logger.js';
-import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { createAuthRouter, noOpDelivery } from './modules/auth/auth.routes.js';
+import { resolvePaymentProvider } from './modules/payments/payments.routes.js';
+import { PaymentsService } from './modules/payments/payments.service.js';
 
 function start(): void {
   loadDotenvFiles();
   const environment = loadEnvironment();
   const logger = createLogger(environment.logLevel);
   const database = createDatabase(environment.databaseUrl, logger);
+  const paymentProvider = resolvePaymentProvider(environment);
   const app = createApp({
     environment,
     logger,
     databaseProbe: createDatabaseProbe(database),
-    apiRouter: createAuthRouter(database, environment)
+    apiRouter: createAuthRouter(database, environment, noOpDelivery, paymentProvider)
   });
   const server = createServer(app);
+  let reconciliationBusy = false;
+  const reconciliationTimer = paymentProvider === undefined ? undefined : setInterval(() => {
+    if (reconciliationBusy) return;
+    reconciliationBusy = true;
+    const service = new PaymentsService(database, paymentProvider);
+    void Promise.all([service.reconcilePending(), service.reconcileRefunds()])
+      .catch((error: unknown) => logger.warn({ err: error }, 'Payment reconciliation run failed'))
+      .finally(() => { reconciliationBusy = false; });
+  }, 60_000);
+  reconciliationTimer?.unref();
 
   const shutdown = (signal: NodeJS.Signals): void => {
+    if (reconciliationTimer !== undefined) clearInterval(reconciliationTimer);
     logger.info({ signal }, 'Shutdown requested');
     server.close((serverError) => {
       void database.destroy().then(() => {

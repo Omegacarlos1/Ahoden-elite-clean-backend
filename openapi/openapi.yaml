@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Ahoden Elite Clean API
-  version: 0.4.0
-  description: M04 quote-to-booking conversion, capacity reservations, customer history, policy-governed changes, cleaner availability, assignments, and explicit booking/job/payment states.
+  version: 0.5.0
+  description: M05 adds server-verified hosted payment attempts, durable webhooks, reconciliation and owner-reviewed financial requests. Production activation requires an approved gateway and merchant configuration.
 servers:
   - url: http://127.0.0.1:3000
     description: Local XAMPP development
@@ -17,7 +17,153 @@ tags:
   - name: Quotes
   - name: Bookings
   - name: Jobs
+  - name: Payments
+  - name: Financial approvals
 paths:
+  /api/v1/bookings/{bookingId}/payment-attempts:
+    post:
+      tags: [Payments]
+      operationId: createPaymentAttempt
+      summary: Start hosted GHS MoMo or card checkout for an owned pending booking
+      description: Requires customer bearer token and Idempotency-Key. A browser return never settles the booking. Unknown initialization outcomes are reconciled by reference without a blind retry.
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 200 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [method, returnUrl]
+              properties:
+                method: { type: string, enum: [momo, card] }
+                returnUrl: { type: string, format: uri }
+            example: { method: momo, returnUrl: 'https://example.test/payment-return' }
+      responses:
+        '201': { description: 'Payment attempt created or replayed; data includes id, state, amountMinor, currency and optional checkoutUrl.' }
+        '400': { description: Invalid input or missing idempotency key. }
+        '401': { description: Authentication required. }
+        '403': { description: Customer role required. }
+        '404': { description: Booking absent or belongs to another customer. }
+        '409': { description: 'Booking no longer payable, hold expired, or idempotency conflict.' }
+  /api/v1/bookings/{bookingId}/payments:
+    get:
+      tags: [Payments]
+      operationId: listBookingPayments
+      summary: Read payment state and attempts for an owned booking
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+      responses:
+        '200': { description: Booking payment status and attempts; no provider secrets or card details. }
+        '401': { description: Authentication required. }
+        '404': { description: Booking absent or concealed. }
+  /api/v1/payments/webhooks/{provider}:
+    post:
+      tags: [Payments]
+      operationId: receivePaymentWebhook
+      summary: Provider signed raw JSON webhook
+      description: Paystack uses timestamped Paystack-Signature with a signing secret, or the legacy x-paystack-signature while that header is still provided. The local fake signature route is unavailable in production. Events are stored before independent provider verification.
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string, enum: [fake, paystack] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Event accepted or already stored. }
+        '400': { description: Malformed or unsupported event. }
+        '401': { description: Signature invalid. }
+  /api/v1/payments/{paymentId}/refund-requests:
+    post:
+      tags: [Financial approvals]
+      operationId: requestRefund
+      summary: Manager requests a capped refund for owner approval
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FinancialRequestInput' }
+            example: { amountMinor: 10000, reason: Approved cancellation }
+      responses:
+        '201': { description: Refund request pending owner review. }
+        '401': { description: Authentication required. }
+        '403': { description: Manager role required. }
+        '404': { description: Payment absent. }
+        '409': { description: Refund cap or payment state conflict. }
+  /api/v1/bookings/{bookingId}/discount-requests:
+    post:
+      tags: [Financial approvals]
+      operationId: requestDiscount
+      summary: Request a discount before checkout
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FinancialRequestInput' }
+      responses:
+        '201': { description: Discount request pending owner review. }
+        '403': { description: Manager role required. }
+        '409': { description: 'Discount cap, booking state, or checkout conflict.' }
+  /api/v1/financial-requests/{requestId}/review:
+    post:
+      tags: [Financial approvals]
+      operationId: reviewFinancialRequest
+      summary: Owner approves or rejects a request once
+      parameters:
+        - $ref: '#/components/parameters/FinancialRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [approve]
+              properties:
+                approve: { type: boolean }
+      responses:
+        '200': { description: Review recorded transactionally. }
+        '403': { description: Owner role required. }
+        '409': { description: Already reviewed or self approval. }
+  /api/v1/refund-requests/{requestId}/execute:
+    post:
+      tags: [Financial approvals]
+      operationId: executeRefund
+      summary: Owner executes a previously approved refund once
+      parameters:
+        - $ref: '#/components/parameters/FinancialRequestId'
+      responses:
+        '200': { description: Refund state; unknown outcomes require reconciliation. }
+        '403': { description: Owner role required. }
+        '409': { description: Request was not approved or already executed. }
+  /api/v1/payments/reconcile:
+    post:
+      tags: [Payments]
+      operationId: reconcilePayments
+      summary: Owner triggers bounded provider verification of pending payments and unknown refunds
+      description: The response reports attempted lookups, not settled counts. An unknown refund is completed only after provider verification matches its amount, currency, and original payment reference or provider transaction ID; a partial refund leaves the booking paid.
+      responses:
+        '200': { description: Attempted verification counts. }
+        '403': { description: Owner role required. }
   /health:
     get:
       tags: [System]
@@ -556,6 +702,11 @@ components:
       name: bookingId
       required: true
       schema: { type: string, format: uuid }
+    FinancialRequestId:
+      in: path
+      name: requestId
+      required: true
+      schema: { type: string, format: uuid }
     JobId:
       in: path
       name: jobId
@@ -568,6 +719,13 @@ components:
       description: Caller-generated key. Reuse is allowed only with the identical authenticated operation and payload.
       schema: { type: string, minLength: 8, maxLength: 200, pattern: '^[A-Za-z0-9._:-]+$' }
   schemas:
+    FinancialRequestInput:
+      type: object
+      additionalProperties: false
+      required: [amountMinor, reason]
+      properties:
+        amountMinor: { type: integer, minimum: 1 }
+        reason: { type: string, minLength: 3, maxLength: 255 }
     Credentials:
       type: object
       additionalProperties: false
