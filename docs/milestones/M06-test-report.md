@@ -5,7 +5,7 @@
 - Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**; client acceptance and production launch are not implied.
 - Date: 7 December 2026, client timezone Africa/Lagos.
 - Runtime: Node.js 24.19.0; npm 11.17.0; Windows PowerShell; local XAMPP MariaDB 10.4.32. Test database: guarded `ahoden_elite_clean_test`; development migration: guarded local development database.
-- Production-equivalent MySQL 8.4 CI for M06: **not yet run**. Prior M05 MySQL CI does not verify migration 006 or M06 behavior.
+- Production-equivalent MySQL 8.4 CI for M06: GitHub Actions `backend-ci` run 47887092885 on commit `94bb252` completed successfully. Its `verify` job passed `npm ci`, lint, typecheck, build, unit, API, guarded migration/reset, integration and local Postman smoke steps. The workflow result does not verify external storage or live policy.
 
 ## Verification
 
@@ -13,7 +13,7 @@
 | --- | ---: | --- | --- |
 | `npm run lint` | 0 | 0 reported errors/warnings after M06 code and tests | Local |
 | `npm run typecheck` | 0 | Strict TypeScript check passed | Local |
-| `npm run build` | 0 | Build completed as part of unit/API/integration scripts; a separate final command is recorded below when run | Local |
+| `npm run build` | 0 | Clean TypeScript build passed as a separate final command and within test scripts | Local |
 | `npm run test:unit` | 0 | 34 pass, 0 fail, 0 skip; includes JPEG/PNG validation tests | Node/local |
 | `npm run test:api` | 0 | 12 pass, 0 fail, 0 skip; existing API regressions | Supertest/local |
 | `npm run test:integration` | 0 | 47 pass, 0 fail, 0 skip; fresh 6-migration schema; includes four M06 workflow cases and M02-M05 regressions | Real MariaDB 10.4.32 |
@@ -24,7 +24,8 @@
 | `npm run test:postman -- --env-var baseUrl=http://127.0.0.1:3004 --no-report-events` | 0 | 21 requests, 40 assertions, 0 failures | Compiled API + isolated test MariaDB |
 | `npm run test:postman:m05 -- --env-var baseUrl=http://127.0.0.1:3004 --no-report-events` | 0 | 12 requests, 20 assertions, 0 failures after guarded test reset and explicit local fake provider | Compiled API + isolated test MariaDB + fake provider |
 | M06 Postman manual folder | not run | Requires locally issued role tokens and a paid assigned test job; real HTTP behavior was exercised by integration tests instead | Manual sample only |
-| M06 MySQL 8.4 CI / production storage provider | not run | Verification blocked by branch CI run and unselected external storage provider | External |
+| GitHub Actions `backend-ci` run 47887092885 | 0 | All `verify` steps passed, including MySQL 8.4 migration and integration. Exact CI test counts were not fetched; local counts are reported above. | Ubuntu + MySQL 8.4 |
+| External private storage provider | not run | Verification blocked by unselected provider and credentials | External |
 
 ## M06 acceptance cases exercised
 
@@ -38,7 +39,7 @@ The MariaDB integration cases cover wrong cleaner, distant coordinates, low accu
 - Initial M06 photo tests lacked cleaner availability; labelled fixture windows were added. The owner checklist test initially used a disabled fixture owner; an active test owner was added.
 - The first development Postman M01-M04 run failed because its existing fixed capacity slot was exhausted. It passed on a fresh guarded test database. The first M05 Postman run used the environment's non-fake provider and failed three assertions; after a guarded reset and explicit fake provider, all 12 requests and 20 assertions passed. Neither initial failure was hidden or counted as a pass.
 - One parallel invocation of unit/API scripts caused an `EPERM` race while both cleaned `dist`; sequential rerun passed. Scripts that clean/build must not run concurrently.
-- MySQL 8.4 CI, external private storage verification, retention/erasure, and production policy sign-off remain blocked. Local MariaDB and fake adapter results do not prove those checks.
+- MySQL 8.4 CI passed. External private storage verification, retention/erasure, M05 prerequisite verification and production policy sign-off remain blocked. Local database photo storage does not prove provider behavior.
 
 ## Fixtures, migration and Postman
 
