@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. Local fake adapter and the earlier MySQL 8.4 CI run pass. A 7 December 2026 manual recording shows a successful GHS MoMo payment and approval checks; later Paystack evidence and read-only lookups confirm a processed GHS 10.00 partial refund and a successful GHS 550.00 full refund. The local backend reconciles both after a reference-matching fix. A new Paystack webhook POST returned 200 through ngrok after the dual-header verifier fix. MySQL 8.4 CI has not been rerun for the fixes. The user approved M05 on 7 December 2026 with deferred checks; technical verification and production release remain separate.
+- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. A 7 December 2026 manual recording shows a successful GHS MoMo payment and approval checks; later Paystack evidence and read-only lookups confirm a processed GHS 10.00 partial refund and a successful GHS 550.00 full refund. The local backend reconciles both after a reference-matching fix. A new Paystack webhook POST returned 200 through ngrok after the dual-header verifier fix. MySQL 8.4 [CI run 47870521148](https://github.com/Omegacarlos1/Ahoden-elite-clean-backend/actions/runs/47870521148) passed for these fixes. Sandbox card, decline, and abandoned-payment cases lack recorded manual evidence. The user approved M05 on 7 December 2026 with deferred checks; technical verification and production release remain separate.
 - Branch: `feature/B05-payments-reconciliation-financial-approvals`.
 - Prerequisite: M04 was technically verified and client accepted on 3 December 2026; MySQL 8.4 Actions run 41858205596 passed. M04 is not merged.
 - PRD mapping: 4.2 hosted MoMo/card, payment state and reconciliation; 4.6 discounts, refunds and audit; 6 provider integration and secure server architecture.
@@ -22,6 +22,7 @@
 | Discount approval | Manager request, separate owner review, approved discount applied to checkout snapshot; late discount rejected. | Local PASS |
 | Paystack sandbox | A Ghana Test Mode key was used for a successful GHS MoMo payment, a provider-confirmed processed GHS 10.00 partial refund, and a provider-confirmed successful GHS 550.00 full refund. A Paystack webhook POST returned 200 through ngrok after the dual-header verifier fix. | Sandbox evidence recorded; CI pending |
 | Production-equivalent MySQL 8.4 | GitHub Actions run 47147439135 on commit `399aeed` passed 25 unit, 12 API, 42 integration tests and both smoke suites. | PASS |
+| Current M05 fixes on MySQL 8.4 | GitHub Actions run 47870521148 on commit `ecbf16f` passed 29 unit, 12 API, 43 integration tests and both smoke suites. | PASS |
 
 ## Implementation and API/schema changes
 
