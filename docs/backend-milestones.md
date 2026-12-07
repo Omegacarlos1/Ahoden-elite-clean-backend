@@ -177,7 +177,7 @@ Next prompt: return the complete prompt from docs/prompts/M06.md.
 
 ## M06 Cleaner attendance checklists and photo evidence
 
-Effort: 6–8 developer days. Status: NOT STARTED. PRD mapping: 4.3, 4.9.
+Effort: 6–8 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.3, 4.9.
 
 Deliverables: Implement assigned-job views, check-in/out, append-only attendance events, geofence/accuracy checks, exception review and service-specific checklist versions. Reject client authority over recorded event time; offline reports record capture metadata separately from receipt time and require policy-based review. Implement private photo upload intents and verified upload completion, consent records, content validation, upload quotas, hashes and authorized expiring download URLs. Completion requires approved attendance, checklist and before/after evidence, or an explicit audited exception.
 

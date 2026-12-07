@@ -1,6 +1,9 @@
 import { expect } from 'chai';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { Knex } from 'knex';
 import request from 'supertest';
+import { Router } from 'express';
 
 import { createApp } from '../../src/app.js';
 import { loadEnvironment } from '../../src/config/environment.js';
@@ -8,6 +11,7 @@ import { createDatabase, createDatabaseProbe } from '../../src/database/connecti
 import { M03_POSTMAN_SERVICE_ID } from '../../src/database/fixtures/m03-postman-fixtures.js';
 import { createLogger } from '../../src/logging/logger.js';
 import { createBookingsRouter } from '../../src/modules/bookings/bookings.routes.js';
+import { createAttendanceRouter } from '../../src/modules/attendance/attendance.routes.js';
 import {
   BookingsService,
   type BookingClock
@@ -17,6 +21,7 @@ import { signToken } from '../../src/security/auth-crypto.js';
 describe('bookings, scheduling, and job assignment integration', () => {
   const environment = loadEnvironment();
   const fixtureOwnerId = '40000000-0000-4000-8000-000000000001';
+  const m06OwnerId = '71000000-0000-4000-8000-000000000020';
   const priceVersionId = '40000000-0000-4000-8000-000000000011';
   const customerIds = [
     '71000000-0000-4000-8000-000000000001',
@@ -46,7 +51,7 @@ describe('bookings, scheduling, and job assignment integration', () => {
   const nextId = (): string =>
     `72000000-0000-4000-8000-${String(sequence++).padStart(12, '0')}`;
 
-  function token(userId: string, role: 'customer' | 'cleaner' | 'manager'): string {
+  function token(userId: string, role: 'customer' | 'cleaner' | 'manager' | 'owner'): string {
     return signToken(
       { sub: userId, role, purpose: 'access' },
       environment.accessTokenSecret,
@@ -193,6 +198,14 @@ describe('bookings, scheduling, and job assignment integration', () => {
         role: 'manager',
         status: 'active'
       },
+      {
+        id: m06OwnerId,
+        email: 'm06-owner@example.test',
+        display_name: 'M06 Test Owner',
+        password_hash: 'not-used-in-this-suite',
+        role: 'owner',
+        status: 'active'
+      },
       ...cleanerIds.map((id, index) => ({
         id,
         email: `m04-cleaner-${index + 1}@example.test`,
@@ -220,11 +233,14 @@ describe('bookings, scheduling, and job assignment integration', () => {
     managerToken = token(managerId, 'manager');
     for (const cleanerId of cleanerIds) cleanerTokens.set(cleanerId, token(cleanerId, 'cleaner'));
     const service = new BookingsService(database, environment, undefined, clock);
+    const apiRouter = Router();
+    apiRouter.use(createBookingsRouter(database, environment, { service }));
+    apiRouter.use(createAttendanceRouter(database, environment));
     app = createApp({
       environment,
       logger: createLogger('silent'),
       databaseProbe: createDatabaseProbe(database),
-      apiRouter: createBookingsRouter(database, environment, { service })
+      apiRouter
     });
   });
 
@@ -525,6 +541,17 @@ describe('bookings, scheduling, and job assignment integration', () => {
     expect(concurrent.find((response) => response.status === 409)?.body.error.code).to.equal(
       'JOB_VERSION_CONFLICT'
     );
+    const missingEvidence = await request(app)
+      .patch(`/api/v1/jobs/${paid.jobId}/status`)
+      .set('Authorization', `Bearer ${cleanerToken}`)
+      .send({ state: 'completed', expectedVersion: 3 });
+    expect(missingEvidence.status).to.equal(409);
+    expect(missingEvidence.body.error.code).to.equal('JOB_EVIDENCE_INCOMPLETE');
+    const exception = await request(app)
+      .post(`/api/v1/jobs/${paid.jobId}/evidence-exceptions`)
+      .set('Authorization', `Bearer ${managerToken}`)
+      .send({ reason: 'DEVELOPMENT TEST: legacy M04 transition regression' });
+    expect(exception.status).to.equal(201);
     const completed = await request(app)
       .patch(`/api/v1/jobs/${paid.jobId}/status`)
       .set('Authorization', `Bearer ${cleanerToken}`)
@@ -541,5 +568,182 @@ describe('bookings, scheduling, and job assignment integration', () => {
       'booking.cancelled',
       'job.reassigned'
     ]);
+  });
+
+  it('enforces M06 attendance location, ownership, sequence, and append-only records', async () => {
+    await database('cleaner_availability').insert({ id: nextId(), cleaner_user_id: cleanerIds[0], starts_at: new Date('2099-04-01T00:00:00.000Z'), ends_at: new Date('2099-04-02T00:00:00.000Z'), status: 'available', created_by: managerId, reason: 'DEVELOPMENT TEST M06 availability' });
+    const paid = await addPaidJob(customerIds[0]!, '2099-04-01T09:00:00.000Z');
+    const assigned = await request(app).post(`/api/v1/jobs/${paid.jobId}/assignments`)
+      .set('Authorization', `Bearer ${managerToken}`).set('Idempotency-Key', 'm06-attendance-assignment')
+      .send({ cleanerIds: [cleanerIds[0]] });
+    expect(assigned.status).to.equal(201);
+    const fence = await request(app).post(`/api/v1/jobs/${paid.jobId}/geofence`)
+      .set('Authorization', `Bearer ${managerToken}`)
+      .send({ latitude: 5.6037, longitude: -0.187, radiusMeters: 100, source: 'DEVELOPMENT TEST address fixture' });
+    expect(fence.status).to.equal(201);
+    const path = `/api/v1/jobs/${paid.jobId}/attendance`;
+    const location = { latitude: 5.6037, longitude: -0.187, accuracyMeters: 15 };
+    const wrongCleaner = await request(app).post(`${path}/check-in`).set('Authorization', `Bearer ${cleanerTokens.get(cleanerIds[1]!)}`).send(location);
+    expect(wrongCleaner.status).to.equal(404);
+    const checkoutFirst = await request(app).post(`${path}/check-out`).set('Authorization', `Bearer ${cleanerTokens.get(cleanerIds[0]!)}`).send(location);
+    expect(checkoutFirst.status).to.equal(409);
+    const remote = await request(app).post(`${path}/check-in`).set('Authorization', `Bearer ${cleanerTokens.get(cleanerIds[0]!)}`).send({ ...location, latitude: 6.2 });
+    expect(remote.status).to.equal(409);
+    expect(remote.body.error.code).to.equal('OUTSIDE_GEOFENCE');
+    const inaccurate = await request(app).post(`${path}/check-in`).set('Authorization', `Bearer ${cleanerTokens.get(cleanerIds[0]!)}`).send({ ...location, accuracyMeters: 200 });
+    expect(inaccurate.status).to.equal(409);
+    const parallel = await Promise.all([
+      request(app).post(`${path}/check-in`).set('Authorization', `Bearer ${cleanerTokens.get(cleanerIds[0]!)}`).send(location),
+      request(app).post(`${path}/check-in`).set('Authorization', `Bearer ${cleanerTokens.get(cleanerIds[0]!)}`).send(location)
+    ]);
+    expect(parallel.map((response) => response.status).sort()).to.deep.equal([201, 409]);
+    const checkedIn = parallel.find((response) => response.status === 201)!;
+    expect(checkedIn.status).to.equal(201);
+    expect(checkedIn.body.data.reviewState).to.equal('approved');
+    const duplicate = await request(app).post(`${path}/check-in`).set('Authorization', `Bearer ${cleanerTokens.get(cleanerIds[0]!)}`).send(location);
+    expect(duplicate.status).to.equal(409);
+    const checkedOut = await request(app).post(`${path}/check-out`).set('Authorization', `Bearer ${cleanerTokens.get(cleanerIds[0]!)}`).send(location);
+    expect(checkedOut.status).to.equal(201);
+    const original = await database('attendance_events').where({ id: checkedIn.body.data.id }).first();
+    expect(original).to.not.equal(undefined);
+    let updateRejected = false;
+    try { await database('attendance_events').where({ id: checkedIn.body.data.id }).update({ latitude: 0 }); } catch { updateRejected = true; }
+    expect(updateRejected).to.equal(true);
+  });
+
+  it('requires consent and verifies private photo bytes before granting customer access', async () => {
+    await database('cleaner_availability').insert({ id: nextId(), cleaner_user_id: cleanerIds[0], starts_at: new Date('2099-04-02T00:00:00.000Z'), ends_at: new Date('2099-04-03T00:00:00.000Z'), status: 'available', created_by: managerId, reason: 'DEVELOPMENT TEST M06 availability' });
+    const paid = await addPaidJob(customerIds[1]!, '2099-04-02T09:00:00.000Z');
+    const assigned = await request(app).post(`/api/v1/jobs/${paid.jobId}/assignments`)
+      .set('Authorization', `Bearer ${managerToken}`).set('Idempotency-Key', 'm06-photo-assignment')
+      .send({ cleanerIds: [cleanerIds[0]] });
+    expect(assigned.status).to.equal(201);
+    const cleanerAuth = `Bearer ${cleanerTokens.get(cleanerIds[0]!)}`;
+    const customerAuth = `Bearer ${customerTokens.get(customerIds[1]!)}`;
+    const image = readFileSync('tests/fixtures/m06-test-photo.jpg');
+    const noConsent = await request(app).post(`/api/v1/jobs/${paid.jobId}/photos/upload-intents`).set('Authorization', cleanerAuth)
+      .send({ kind: 'before', contentType: 'image/jpeg', sizeBytes: image.length, consentId: nextId() });
+    expect(noConsent.status).to.equal(409);
+    const consent = await request(app).post(`/api/v1/jobs/${paid.jobId}/photo-consents`).set('Authorization', customerAuth).send({ granted: true });
+    expect(consent.status).to.equal(201);
+    const intent = await request(app).post(`/api/v1/jobs/${paid.jobId}/photos/upload-intents`).set('Authorization', cleanerAuth)
+      .send({ kind: 'before', contentType: 'image/jpeg', sizeBytes: image.length, consentId: consent.body.data.id });
+    expect(intent.status).to.equal(201);
+    const photoId = intent.body.data.id as string;
+    const sha256 = createHash('sha256').update(image).digest('hex');
+    const premature = await request(app).post(`/api/v1/jobs/${paid.jobId}/photos/${photoId}/complete`).set('Authorization', cleanerAuth).send({ sha256 });
+    expect(premature.status).to.equal(409);
+    const invalid = await request(app).put(`/api/v1/jobs/${paid.jobId}/photos/${photoId}/content`).set('Authorization', cleanerAuth).set('Content-Type', 'image/jpeg').send(Buffer.alloc(image.length));
+    expect(invalid.status).to.equal(400);
+    const oversized = await request(app).put(`/api/v1/jobs/${paid.jobId}/photos/${photoId}/content`).set('Authorization', cleanerAuth).set('Content-Type', 'image/jpeg').send(Buffer.alloc(5_242_881));
+    expect(oversized.status).to.equal(413);
+    const uploaded = await request(app).put(`/api/v1/jobs/${paid.jobId}/photos/${photoId}/content`).set('Authorization', cleanerAuth).set('Content-Type', 'image/jpeg').send(image);
+    expect(uploaded.status).to.equal(201);
+    const tampered = await request(app).post(`/api/v1/jobs/${paid.jobId}/photos/${nextId()}/complete`).set('Authorization', cleanerAuth).send({ sha256 });
+    expect(tampered.status).to.equal(404);
+    const completed = await request(app).post(`/api/v1/jobs/${paid.jobId}/photos/${photoId}/complete`).set('Authorization', cleanerAuth).send({ sha256 });
+    expect(completed.status).to.equal(200);
+    const forbidden = await request(app).post(`/api/v1/photos/${photoId}/download-grants`).set('Authorization', `Bearer ${customerTokens.get(customerIds[0]!)}`).send({});
+    expect(forbidden.status).to.equal(404);
+    const grant = await request(app).post(`/api/v1/photos/${photoId}/download-grants`).set('Authorization', customerAuth).send({});
+    expect(grant.status).to.equal(201);
+    const downloaded = await request(app).get(grant.body.data.url as string).set('Authorization', customerAuth);
+    expect(downloaded.status).to.equal(200);
+    expect(downloaded.body).to.deep.equal(image);
+    const pending = await request(app).post(`/api/v1/jobs/${paid.jobId}/photos/upload-intents`).set('Authorization', cleanerAuth)
+      .send({ kind: 'after', contentType: 'image/jpeg', sizeBytes: image.length, consentId: consent.body.data.id });
+    expect(pending.status).to.equal(201);
+    for (let i = 0; i < 18; i++) {
+      const extra = await request(app).post(`/api/v1/jobs/${paid.jobId}/photos/upload-intents`).set('Authorization', cleanerAuth)
+        .send({ kind: 'after', contentType: 'image/jpeg', sizeBytes: image.length, consentId: consent.body.data.id });
+      expect(extra.status).to.equal(201);
+    }
+    const quota = await request(app).post(`/api/v1/jobs/${paid.jobId}/photos/upload-intents`).set('Authorization', cleanerAuth)
+      .send({ kind: 'after', contentType: 'image/jpeg', sizeBytes: image.length, consentId: consent.body.data.id });
+    expect(quota.status).to.equal(409);
+    expect(quota.body.error.code).to.equal('PHOTO_QUOTA_EXCEEDED');
+    const withdrawal = await request(app).post(`/api/v1/jobs/${paid.jobId}/photo-consents`).set('Authorization', customerAuth).send({ granted: false });
+    expect(withdrawal.status).to.equal(201);
+    const revokedUpload = await request(app).put(`/api/v1/jobs/${paid.jobId}/photos/${pending.body.data.id}/content`).set('Authorization', cleanerAuth).set('Content-Type', 'image/jpeg').send(image);
+    expect(revokedUpload.status).to.equal(409);
+    const afterWithdrawal = await request(app).post(`/api/v1/jobs/${paid.jobId}/photos/upload-intents`).set('Authorization', cleanerAuth)
+      .send({ kind: 'after', contentType: 'image/jpeg', sizeBytes: image.length, consentId: consent.body.data.id });
+    expect(afterWithdrawal.status).to.equal(409);
+  });
+
+  it('holds offline attendance for review and rejects manipulated or out-of-order capture times', async () => {
+    await database('cleaner_availability').insert({ id: nextId(), cleaner_user_id: cleanerIds[1], starts_at: new Date('2099-04-03T00:00:00.000Z'), ends_at: new Date('2099-04-04T00:00:00.000Z'), status: 'available', created_by: managerId, reason: 'DEVELOPMENT TEST offline attendance' });
+    const paid = await addPaidJob(customerIds[2]!, '2099-04-03T09:00:00.000Z');
+    const assigned = await request(app).post(`/api/v1/jobs/${paid.jobId}/assignments`)
+      .set('Authorization', `Bearer ${managerToken}`).set('Idempotency-Key', 'm06-offline-assignment')
+      .send({ cleanerIds: [cleanerIds[1]] });
+    expect(assigned.status).to.equal(201);
+    const fence = await request(app).post(`/api/v1/jobs/${paid.jobId}/geofence`)
+      .set('Authorization', `Bearer ${managerToken}`)
+      .send({ latitude: 5.6037, longitude: -0.187, radiusMeters: 100, source: 'DEVELOPMENT TEST address fixture' });
+    expect(fence.status).to.equal(201);
+    const path = `/api/v1/jobs/${paid.jobId}/attendance`;
+    const auth = `Bearer ${cleanerTokens.get(cleanerIds[1]!)}`;
+    const base = { latitude: 5.6037, longitude: -0.187, accuracyMeters: 15 };
+    const future = await request(app).post(`${path}/check-in`).set('Authorization', auth).send({ ...base, capturedAt: new Date(Date.now() + 3_600_000).toISOString() });
+    expect(future.status).to.equal(409);
+    const old = await request(app).post(`${path}/check-in`).set('Authorization', auth).send({ ...base, capturedAt: new Date(Date.now() - 48 * 3_600_000).toISOString() });
+    expect(old.status).to.equal(409);
+    const offline = await request(app).post(`${path}/check-in`).set('Authorization', auth).send({ ...base, capturedAt: new Date(Date.now() - 10 * 60_000).toISOString() });
+    expect(offline.status).to.equal(201);
+    expect(offline.body.data.reviewState).to.equal('pending');
+    const outOfOrder = await request(app).post(`${path}/check-out`).set('Authorization', auth).send({ ...base, capturedAt: new Date(Date.now() - 5 * 60_000).toISOString() });
+    expect(outOfOrder.status).to.equal(409);
+    const review = await request(app).post(`/api/v1/attendance/${offline.body.data.id}/review`)
+      .set('Authorization', `Bearer ${managerToken}`).send({ decision: 'approved', reason: 'DEVELOPMENT TEST reviewed offline capture' });
+    expect(review.status).to.equal(201);
+    const repeated = await request(app).post(`/api/v1/attendance/${offline.body.data.id}/review`)
+      .set('Authorization', `Bearer ${managerToken}`).send({ decision: 'approved', reason: 'DEVELOPMENT TEST duplicate review' });
+    expect(repeated.status).to.equal(409);
+    const checkout = await request(app).post(`${path}/check-out`).set('Authorization', auth).send(base);
+    expect(checkout.status).to.equal(201);
+  });
+
+  it('completes a job only after checklist and verified before and after evidence', async () => {
+    await database('cleaner_availability').insert({ id: nextId(), cleaner_user_id: cleanerIds[2], starts_at: new Date('2099-04-04T00:00:00.000Z'), ends_at: new Date('2099-04-05T00:00:00.000Z'), status: 'available', created_by: managerId, reason: 'DEVELOPMENT TEST complete evidence' });
+    const paid = await addPaidJob(customerIds[3]!, '2099-04-04T09:00:00.000Z');
+    const cleanerAuth = `Bearer ${cleanerTokens.get(cleanerIds[2]!)}`;
+    const customerAuth = `Bearer ${customerTokens.get(customerIds[3]!)}`;
+    const assigned = await request(app).post(`/api/v1/jobs/${paid.jobId}/assignments`).set('Authorization', `Bearer ${managerToken}`)
+      .set('Idempotency-Key', 'm06-complete-assignment').send({ cleanerIds: [cleanerIds[2]] });
+    expect(assigned.status).to.equal(201);
+    const fence = await request(app).post(`/api/v1/jobs/${paid.jobId}/geofence`).set('Authorization', `Bearer ${managerToken}`)
+      .send({ latitude: 5.6037, longitude: -0.187, radiusMeters: 100, source: 'DEVELOPMENT TEST address fixture' });
+    expect(fence.status).to.equal(201);
+    const location = { latitude: 5.6037, longitude: -0.187, accuracyMeters: 15 };
+    const checkIn = await request(app).post(`/api/v1/jobs/${paid.jobId}/attendance/check-in`).set('Authorization', cleanerAuth).send(location);
+    expect(checkIn.status).to.equal(201);
+    const checkOut = await request(app).post(`/api/v1/jobs/${paid.jobId}/attendance/check-out`).set('Authorization', cleanerAuth).send(location);
+    expect(checkOut.status).to.equal(201);
+    const ownerAuth = `Bearer ${token(m06OwnerId, 'owner')}`;
+    const version = await request(app).post(`/api/v1/services/${M03_POSTMAN_SERVICE_ID}/checklist-versions`)
+      .set('Authorization', ownerAuth).send({ items: ['Clean surfaces', 'Mop floors'] });
+    expect(version.status).to.equal(201);
+    const incomplete = await request(app).post(`/api/v1/jobs/${paid.jobId}/checklists`).set('Authorization', cleanerAuth).send({ completedItems: ['Clean surfaces'] });
+    expect(incomplete.status).to.equal(400);
+    const checklist = await request(app).post(`/api/v1/jobs/${paid.jobId}/checklists`).set('Authorization', cleanerAuth).send({ completedItems: ['Clean surfaces', 'Mop floors'] });
+    expect(checklist.status).to.equal(201);
+    const consent = await request(app).post(`/api/v1/jobs/${paid.jobId}/photo-consents`).set('Authorization', customerAuth).send({ granted: true });
+    expect(consent.status).to.equal(201);
+    const image = readFileSync('tests/fixtures/m06-test-photo.jpg');
+    const sha256 = createHash('sha256').update(image).digest('hex');
+    for (const kind of ['before', 'after']) {
+      const intent = await request(app).post(`/api/v1/jobs/${paid.jobId}/photos/upload-intents`).set('Authorization', cleanerAuth)
+        .send({ kind, contentType: 'image/jpeg', sizeBytes: image.length, consentId: consent.body.data.id });
+      expect(intent.status).to.equal(201);
+      const uploaded = await request(app).put(`/api/v1/jobs/${paid.jobId}/photos/${intent.body.data.id}/content`).set('Authorization', cleanerAuth).set('Content-Type', 'image/jpeg').send(image);
+      expect(uploaded.status).to.equal(201);
+      const completed = await request(app).post(`/api/v1/jobs/${paid.jobId}/photos/${intent.body.data.id}/complete`).set('Authorization', cleanerAuth).send({ sha256 });
+      expect(completed.status).to.equal(200);
+    }
+    for (const [state, expectedVersion] of [['en_route', 1], ['started', 2], ['completed', 3]] as const) {
+      const transition = await request(app).patch(`/api/v1/jobs/${paid.jobId}/status`).set('Authorization', cleanerAuth).send({ state, expectedVersion });
+      expect(transition.status, JSON.stringify(transition.body)).to.equal(200);
+    }
   });
 });

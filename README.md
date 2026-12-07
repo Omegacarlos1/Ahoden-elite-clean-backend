@@ -105,3 +105,8 @@ See [database setup](docs/database-setup.md), [OpenAPI](openapi/openapi.yaml), a
 [architecture decisions](docs/architecture/ADR-001-runtime-and-data-access.md) and
 [authentication ADR](docs/architecture/ADR-002-authentication-and-session-security.md).
 
+# M06 attendance and photo evidence (development only)
+
+The M06 routes are disabled in production while GPS policy, photo retention, and private storage provider decisions remain pending. Local photo bytes are stored in the development/test MySQL database; this adapter is not a production object store. Run `npm run db:migrate` against the guarded development database or `npm run test:integration` against the guarded test database to apply migration 006. The integration suite includes labelled paid-job fixtures, assigned cleaners, location checks, consent, photo verification, and completion gating.
+
+The M06 Postman folder is a manual sample set. Supply development-only `jobId`, role tokens, and `serviceId` in the secret-free environment template; the consent, photo, and download grant requests capture their IDs. Upload `tests/fixtures/m06-test-photo.jpg` as raw `image/jpeg` bytes and use its SHA-256 in the environment template. See `docs/postman/M06-samples.md` for request order and expected negative cases. Do not use customer photos or production credentials in these fixtures.

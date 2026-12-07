@@ -29,6 +29,11 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, request, respo
     return;
   }
 
+  if (isBodyTooLargeError(error)) {
+    response.status(413).json({ error: { code: 'BODY_TOO_LARGE', message: 'Request body is too large.' }, requestId });
+    return;
+  }
+
   if (error instanceof ZodError) {
     response.status(400).json({
       error: {
@@ -73,5 +78,9 @@ function isMalformedJsonError(error: unknown): error is JsonParseError {
 
   const candidate = error as JsonParseError;
   return candidate.status === 400 && candidate.type === 'entity.parse.failed';
+}
+
+function isBodyTooLargeError(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'status' in error && error.status === 413 && 'type' in error && error.type === 'entity.too.large';
 }
 

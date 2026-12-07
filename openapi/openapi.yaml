@@ -673,8 +673,256 @@ paths:
         '200': { description: Job transition and audit committed }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { description: Missing or concealed job }
-        '409': { description: 'Payment, state-transition, or optimistic-version conflict' }
+        '409': { description: 'Payment, state, optimistic-version, or required attendance/checklist/photo evidence conflict' }
+  /api/v1/cleaner/jobs:
+    get:
+      tags: [Attendance]
+      security: [{ bearerAuth: [] }]
+      summary: List jobs actively assigned to the cleaner.
+      responses:
+        '200': { description: Assigned job summaries only }
+        '403': { description: Cleaner role required }
+  /api/v1/jobs/{jobId}/geofence:
+    post:
+      tags: [Attendance]
+      security: [{ bearerAuth: [] }]
+      summary: Set the server-controlled job location once; manager or owner, development only.
+      parameters: [{ $ref: '#/components/parameters/JobId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [latitude, longitude, radiusMeters, source]
+              properties:
+                latitude: { type: number, minimum: -90, maximum: 90 }
+                longitude: { type: number, minimum: -180, maximum: 180 }
+                radiusMeters: { type: integer, minimum: 10, maximum: 1000 }
+                source: { type: string, minLength: 3, maxLength: 100 }
+      responses:
+        '201': { description: Geofence and audit committed }
+        '403': { description: Manager or owner required }
+        '409': { description: Geofence already set }
+  /api/v1/jobs/{jobId}/attendance/check-in:
+    post:
+      tags: [Attendance]
+      security: [{ bearerAuth: [] }]
+      summary: Record a cleaner check-in using server receipt time.
+      parameters: [{ $ref: '#/components/parameters/JobId' }]
+      requestBody: { $ref: '#/components/requestBodies/AttendanceLocation' }
+      responses:
+        '201': { description: Append-only attendance event; offline captures await review }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { description: Missing or unassigned job }
+        '409': { description: 'Sequence, geofence, accuracy, state, or capture-time conflict' }
+  /api/v1/jobs/{jobId}/attendance/check-out:
+    post:
+      tags: [Attendance]
+      security: [{ bearerAuth: [] }]
+      summary: Record a cleaner check-out after check-in.
+      parameters: [{ $ref: '#/components/parameters/JobId' }]
+      requestBody: { $ref: '#/components/requestBodies/AttendanceLocation' }
+      responses:
+        '201': { description: Append-only attendance event }
+        '404': { description: Missing or unassigned job }
+        '409': { description: 'Sequence, geofence, accuracy, state, or capture-time conflict' }
+  /api/v1/attendance/{eventId}/review:
+    post:
+      tags: [Attendance]
+      security: [{ bearerAuth: [] }]
+      summary: Append one manager or owner review of pending offline attendance.
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision, reason]
+              properties:
+                decision: { type: string, enum: [approved, rejected] }
+                reason: { type: string, minLength: 3, maxLength: 255 }
+      responses:
+        '201': { description: Review and audit committed }
+        '403': { description: Manager or owner required }
+        '409': { description: Already reviewed or not pending }
+  /api/v1/jobs/{jobId}/photo-consents:
+    post:
+      tags: [Photos]
+      security: [{ bearerAuth: [] }]
+      summary: Record job photo consent or withdrawal by the booking customer.
+      parameters: [{ $ref: '#/components/parameters/JobId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [granted]
+              properties: { granted: { type: boolean } }
+      responses:
+        '201': { description: Append-only consent event }
+        '404': { description: Job not owned by customer }
+  /api/v1/jobs/{jobId}/photos/upload-intents:
+    post:
+      tags: [Photos]
+      security: [{ bearerAuth: [] }]
+      summary: Reserve a private local-development photo upload after current consent.
+      parameters: [{ $ref: '#/components/parameters/JobId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind, contentType, sizeBytes, consentId]
+              properties:
+                kind: { type: string, enum: [before, after] }
+                contentType: { type: string, enum: [image/jpeg, image/png] }
+                sizeBytes: { type: integer, minimum: 100, maximum: 5000000 }
+                consentId: { type: string, format: uuid }
+      responses:
+        '201': { description: Upload intent with opaque photo ID and expiration }
+        '404': { description: Job not assigned to cleaner }
+        '409': { description: 'Consent missing, state invalid, or quota exceeded' }
+        '503': { description: Production storage provider not configured }
+  /api/v1/jobs/{jobId}/photos/{photoId}/content:
+    put:
+      tags: [Photos]
+      security: [{ bearerAuth: [] }]
+      summary: Upload exact bytes to the private local-development storage adapter.
+      parameters:
+        - { $ref: '#/components/parameters/JobId' }
+        - { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+      responses:
+        '201': { description: Content stored privately with SHA-256 }
+        '400': { description: 'Invalid bytes, type, or size' }
+        '404': { description: Photo intent not owned by cleaner or job }
+        '409': { description: Intent expired or already uploaded }
+  /api/v1/jobs/{jobId}/photos/{photoId}/complete:
+    post:
+      tags: [Photos]
+      security: [{ bearerAuth: [] }]
+      summary: Verify stored bytes and hash before counting the photo as evidence.
+      parameters:
+        - { $ref: '#/components/parameters/JobId' }
+        - { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sha256]
+              properties: { sha256: { type: string, pattern: '^[a-f0-9]{64}$' } }
+      responses:
+        '200': { description: Photo verified }
+        '409': { description: Stored bytes missing or hash mismatch }
+  /api/v1/photos/{photoId}/download-grants:
+    post:
+      tags: [Photos]
+      security: [{ bearerAuth: [] }]
+      summary: Issue an authorized 60-second download grant for a verified photo.
+      parameters:
+        - { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '201': { description: Relative expiring download URL }
+        '404': { description: Photo missing or not visible to actor }
+  /api/v1/photos/{photoId}/downloads/{grantId}:
+    get:
+      tags: [Photos]
+      security: [{ bearerAuth: [] }]
+      summary: Download verified content while grant and current ownership remain valid.
+      parameters:
+        - { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: grantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Private image bytes; no-store }
+        '404': { description: Expired grant or unauthorized photo }
+  /api/v1/services/{serviceId}/checklist-versions:
+    post:
+      tags: [Checklists]
+      security: [{ bearerAuth: [] }]
+      summary: Append an owner-managed service checklist version.
+      parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties:
+                items: { type: array, minItems: 1, maxItems: 50, uniqueItems: true, items: { type: string, minLength: 2, maxLength: 120 } }
+      responses:
+        '201': { description: Immutable checklist version }
+        '403': { description: Owner required }
+  /api/v1/jobs/{jobId}/checklists:
+    post:
+      tags: [Checklists]
+      security: [{ bearerAuth: [] }]
+      summary: Submit all items for the job's snapshotted service checklist.
+      parameters: [{ $ref: '#/components/parameters/JobId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [completedItems]
+              properties:
+                completedItems: { type: array, minItems: 1, maxItems: 50, items: { type: string } }
+      responses:
+        '201': { description: Append-only checklist submission }
+        '400': { description: Incomplete or invalid items }
+        '404': { description: Unassigned job }
+  /api/v1/jobs/{jobId}/evidence-exceptions:
+    post:
+      tags: [Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Append an audited manager or owner exception to completion evidence.
+      parameters: [{ $ref: '#/components/parameters/JobId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties: { reason: { type: string, minLength: 10, maxLength: 255 } }
+      responses:
+        '201': { description: Audited exception }
+        '403': { description: Manager or owner required }
 components:
+  requestBodies:
+    AttendanceLocation:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [latitude, longitude, accuracyMeters]
+            properties:
+              latitude: { type: number, minimum: -90, maximum: 90 }
+              longitude: { type: number, minimum: -180, maximum: 180 }
+              accuracyMeters: { type: number, exclusiveMinimum: 0, maximum: 10000 }
+              capturedAt: { type: string, format: date-time, description: Offline capture metadata only; never replaces server receipt time. }
   securitySchemes:
     bearerAuth:
       type: http

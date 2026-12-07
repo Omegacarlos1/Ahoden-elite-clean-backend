@@ -34,7 +34,7 @@ export function createApp({ environment, logger, databaseProbe, apiRouter }: App
           return {
             id: getRequestId(request),
             method: request.method,
-            url: request.url,
+            url: request.url?.startsWith('/api/v1/photos/') || request.url?.includes('/photos/') ? '[private-photo-route]' : request.url,
             remoteAddress: request.socket.remoteAddress
           };
         },
