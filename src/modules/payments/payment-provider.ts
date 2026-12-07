@@ -20,6 +20,30 @@ export interface PaymentProvider {
   webhookReference(raw: Buffer): string;
 }
 
+type PaystackFailureCategory = 'ip_not_allowed' | 'key_not_permitted' | 'account_restricted'
+  | 'currency_not_supported' | 'channel_not_available' | 'invalid_email'
+  | 'invalid_callback' | 'unclassified';
+
+function classifyPaystackFailure(body: unknown): PaystackFailureCategory {
+  if (typeof body !== 'object' || body === null || !('message' in body) || typeof body.message !== 'string') return 'unclassified';
+  const message = body.message.toLowerCase();
+  if (/\b(ip address|ip|whitelist|allowlist)\b/.test(message)) return 'ip_not_allowed';
+  if (/\b(email|e-mail)\b/.test(message)) return 'invalid_email';
+  if (/\b(callback|return url|redirect url)\b/.test(message)) return 'invalid_callback';
+  if (/\b(key|permission|permitted|scope|unauthorized)\b/.test(message)) return 'key_not_permitted';
+  if (/\b(currency|ghs|country)\b/.test(message)) return 'currency_not_supported';
+  if (/\b(channel|mobile.money|momo|card)\b/.test(message)) return 'channel_not_available';
+  if (/\b(account|business|merchant|integration|activated|disabled|suspended)\b/.test(message)) return 'account_restricted';
+  return 'unclassified';
+}
+
+export class PaystackHttpError extends Error {
+  constructor(readonly status: number, readonly category: PaystackFailureCategory) {
+    super('Paystack request failed');
+    this.name = 'PaystackHttpError';
+  }
+}
+
 export function validHmac(raw: Buffer, signature: string | undefined, secret: string): boolean {
   if (signature === undefined || !/^[a-f0-9]{128}$/i.test(signature)) return false;
   const expected = createHmac('sha512', secret).update(raw).digest();
@@ -70,7 +94,7 @@ export class FakePaymentProvider implements PaymentProvider {
   }
 
   refund(): Promise<'success' | 'pending' | 'failed'> { return Promise.resolve('success'); }
-  verifyRefund(): Promise<{ status: 'missing' }> { return Promise.resolve({ status: 'missing' }); }
+  verifyRefund(): ReturnType<PaymentProvider['verifyRefund']> { return Promise.resolve({ status: 'missing' }); }
   verifyWebhook(raw: Buffer, signature: string | undefined): boolean { return validHmac(raw, signature, this.secret); }
   webhookReference(raw: Buffer): string {
     const event: unknown = JSON.parse(raw.toString('utf8'));
@@ -92,7 +116,11 @@ export class PaystackProvider implements PaymentProvider {
       headers: { Authorization: `Bearer ${this.secret}`, 'Content-Type': 'application/json', ...init?.headers },
       signal: AbortSignal.timeout(10_000)
     });
-    if (!response.ok) throw new Error(`Paystack HTTP ${response.status}`);
+    if (!response.ok) {
+      let body: unknown;
+      try { body = await response.json(); } catch { body = undefined; }
+      throw new PaystackHttpError(response.status, classifyPaystackFailure(body));
+    }
     return response.json();
   }
 
@@ -142,7 +170,9 @@ export class PaystackProvider implements PaymentProvider {
   }
 
   verifyWebhook(raw: Buffer, legacySignature: string | undefined, timestampedSignature?: string): boolean {
-    if (timestampedSignature !== undefined) return this.webhookSecret !== undefined && validPaystackSignature(raw, timestampedSignature, this.webhookSecret);
+    if (timestampedSignature !== undefined && this.webhookSecret !== undefined) {
+      return validPaystackSignature(raw, timestampedSignature, this.webhookSecret);
+    }
     return validHmac(raw, legacySignature, this.secret);
   }
   webhookReference(raw: Buffer): string {

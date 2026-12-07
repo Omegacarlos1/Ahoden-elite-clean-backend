@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { expect } from 'chai';
 
-import { PaystackProvider, validPaystackSignature } from '../../src/modules/payments/payment-provider.js';
+import { PaystackHttpError, PaystackProvider, validPaystackSignature } from '../../src/modules/payments/payment-provider.js';
 
 function requestUrl(input: Parameters<typeof fetch>[0]): string {
   return typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -32,6 +32,44 @@ describe('provisional Paystack adapter contract', () => {
     expect(result.checkoutUrl).to.equal('https://checkout.paystack.com/test');
   });
 
+  it('classifies Paystack rejection without exposing the response message', async () => {
+    globalThis.fetch = () => Promise.resolve(Response.json({ status: false, message: 'This IP address is not on your whitelist; private@example.test' }, { status: 403 }));
+    try {
+      await provider.initialize({ reference: 'aec_test_reference', amountMinor: 55000, currency: 'GHS',
+        email: 'customer@example.test', method: 'momo', returnUrl: 'https://example.test/return', bookingId: 'booking-test-id' });
+      throw new Error('Expected checkout initialization to fail');
+    } catch (error) {
+      expect(error).to.be.instanceOf(PaystackHttpError);
+      expect((error as PaystackHttpError).status).to.equal(403);
+      expect((error as PaystackHttpError).category).to.equal('ip_not_allowed');
+      expect(JSON.stringify(error)).not.to.include('private@example.test');
+    }
+  });
+
+  it('uses an unclassified category when Paystack returns an unrecognized response', async () => {
+    globalThis.fetch = () => Promise.resolve(new Response('<html>Forbidden</html>', { status: 403 }));
+    try {
+      await provider.initialize({ reference: 'aec_test_reference', amountMinor: 55000, currency: 'GHS',
+        email: 'customer@example.test', method: 'momo', returnUrl: 'https://example.test/return', bookingId: 'booking-test-id' });
+      throw new Error('Expected checkout initialization to fail');
+    } catch (error) {
+      expect(error).to.be.instanceOf(PaystackHttpError);
+      expect((error as PaystackHttpError).category).to.equal('unclassified');
+    }
+  });
+
+  it('does not mistake an invalid email address for an IP restriction', async () => {
+    globalThis.fetch = () => Promise.resolve(Response.json({ status: false, message: 'Invalid email address' }, { status: 400 }));
+    try {
+      await provider.initialize({ reference: 'aec_test_reference', amountMinor: 55000, currency: 'GHS',
+        email: 'customer@example.test', method: 'momo', returnUrl: 'https://example.test/return', bookingId: 'booking-test-id' });
+      throw new Error('Expected checkout initialization to fail');
+    } catch (error) {
+      expect(error).to.be.instanceOf(PaystackHttpError);
+      expect((error as PaystackHttpError).category).to.equal('invalid_email');
+    }
+  });
+
   it('maps independent verification and validates exact raw webhook bytes', async () => {
     globalThis.fetch = (input) => {
       expect(requestUrl(input)).to.equal('https://api.paystack.co/transaction/verify/aec_test_reference');
@@ -43,6 +81,10 @@ describe('provisional Paystack adapter contract', () => {
     const raw = Buffer.from('{"event":"charge.success","data":{"reference":"aec_test_reference"}}');
     const signature = createHmac('sha512', 'test-only-provider-secret').update(raw).digest('hex');
     expect(provider.verifyWebhook(raw, signature)).to.equal(true);
+    // Paystack can send both headers before a signing secret is configured.
+    expect(provider.verifyWebhook(raw, signature, 't=1,v1=whk_test:invalid')).to.equal(true);
+    expect(provider.verifyWebhook(raw, undefined, 't=1,v1=whk_test:invalid')).to.equal(false);
+    expect(provider.verifyWebhook(raw, '0'.repeat(128), 't=1,v1=whk_test:invalid')).to.equal(false);
     expect(provider.verifyWebhook(Buffer.from('changed'), signature)).to.equal(false);
     expect(provider.webhookReference(raw)).to.equal('aec_test_reference');
     expect(provider.webhookReference(Buffer.from('{"event":"refund.processed","data":{"transaction_reference":"aec_test_reference"}}'))).to.equal('aec_test_reference');
@@ -58,6 +100,8 @@ describe('provisional Paystack adapter contract', () => {
     const currentProvider = new PaystackProvider('approved-test-merchant', 'test-only-provider-secret', secret);
     expect(validPaystackSignature(raw, header, secret, now)).to.equal(true);
     expect(currentProvider.verifyWebhook(raw, undefined, header)).to.equal(true);
+    const legacySignature = createHmac('sha512', 'test-only-provider-secret').update(raw).digest('hex');
+    expect(currentProvider.verifyWebhook(raw, legacySignature, `t=${now},v1=whk_test:${'0'.repeat(128)}`)).to.equal(false);
     expect(validPaystackSignature(raw, header, secret, now + 301)).to.equal(false);
     expect(currentProvider.verifyWebhook(Buffer.from('changed'), undefined, header)).to.equal(false);
     expect(currentProvider.verifyWebhook(raw, undefined, `t=${now},v1=whk_test:${'0'.repeat(128)}`)).to.equal(false);

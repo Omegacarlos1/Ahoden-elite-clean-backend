@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. Local fake adapter and MySQL 8.4 CI checks pass. Paystack sandbox evidence remains outstanding; this is not a verified milestone or client approval.
+- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. Local fake adapter and the earlier MySQL 8.4 CI run pass. A 7 December 2026 manual recording shows a successful GHS MoMo payment and approval checks; later Paystack evidence and read-only lookups confirm a processed GHS 10.00 partial refund and a successful GHS 550.00 full refund. The local backend reconciles both after a reference-matching fix. A new Paystack webhook POST returned 200 through ngrok after the dual-header verifier fix. MySQL 8.4 CI has not been rerun for the fixes. The user approved M05 on 7 December 2026 with deferred checks; technical verification and production release remain separate.
 - Branch: `feature/B05-payments-reconciliation-financial-approvals`.
 - Prerequisite: M04 was technically verified and client accepted on 3 December 2026; MySQL 8.4 Actions run 41858205596 passed. M04 is not merged.
 - PRD mapping: 4.2 hosted MoMo/card, payment state and reconciliation; 4.6 discounts, refunds and audit; 6 provider integration and secure server architecture.
@@ -20,7 +20,7 @@
 | Partial/refund failure | Partial refund leaves booking paid; failed and unknown outcomes are recorded, unknown amount reserves cap. | Local PASS |
 | Failed and fully refunded display states | A failed final attempt flags the booking failed; a full approved refund flags it refunded. | Local PASS |
 | Discount approval | Manager request, separate owner review, approved discount applied to checkout snapshot; late discount rejected. | Local PASS |
-| Paystack sandbox | Adapter is implemented but no approved merchant/test credentials were supplied. | BLOCKED |
+| Paystack sandbox | A Ghana Test Mode key was used for a successful GHS MoMo payment, a provider-confirmed processed GHS 10.00 partial refund, and a provider-confirmed successful GHS 550.00 full refund. A Paystack webhook POST returned 200 through ngrok after the dual-header verifier fix. | Sandbox evidence recorded; CI pending |
 | Production-equivalent MySQL 8.4 | GitHub Actions run 47147439135 on commit `399aeed` passed 25 unit, 12 API, 42 integration tests and both smoke suites. | PASS |
 
 ## Implementation and API/schema changes
@@ -40,13 +40,13 @@ Migration 005 applied locally to development as batch 5 and to a fresh guarded t
 ## Decisions, deviations, and remaining risks
 
 - D-009/D-010 record the provisional Paystack boundary, disabled production gate and unknown-outcome handling. B-001 and B-002 remain unresolved. Every discount/refund requires owner approval while numeric thresholds and refund rules are unapproved.
-- Paystack sandbox, real merchant context, network availability, fees and actual provider refund statuses are unverified. The Paystack adapter follows [Paystack payment verification](https://paystack.com/docs/payments/verify-payments/), [webhooks](https://paystack.com/docs/payments/webhooks/) and [refund reference lookup](https://paystack.com/docs/payments/refunds/); local fake tests do not validate those provider behaviors.
+- A Ghana Paystack Test Mode checkout and paid state are visible in the 7 December manual recording. A processed GHS 10.00 partial refund and successful GHS 550.00 full refund are confirmed by provider lookups and matching backend states. A subsequent Paystack webhook POST returned 200 through ngrok. Final merchant/settlement approval remains unverified. The Paystack adapter follows [Paystack payment verification](https://paystack.com/docs/payments/verify-payments/), [webhooks](https://paystack.com/docs/payments/webhooks/) and [refund reference lookup](https://paystack.com/docs/payments/refunds/); local fake tests do not validate those provider behaviors.
 - Unknown refunds remain reserved against the cap pending provider lookup or operations review. No uncertain refund is automatically retried.
 - M05 does not authorize production migrations, live funds, customer messages or a release.
 
 ## Postman and documentation
 
-OpenAPI 0.5 documents M05 routes, role rules and error states. The secret-free Postman collection adds executable local fake checkout and invalid-signature checks plus manual approval/refund samples. The 12-request M05 smoke sequence passed 20 assertions; the manual folder was not run. The earlier M01-M04 smoke suite passed 21 requests and 40 assertions. Follow [Paystack test-mode setup](../paystack-sandbox-setup.md) for the remaining gateway evidence.
+OpenAPI 0.5 documents M05 routes, role rules and error states. The secret-free Postman collection adds executable local fake checkout and invalid-signature checks plus manual approval/refund samples. The 12-request M05 smoke sequence passed 20 assertions; parts of the manual flow are visible in the later recording, without a full manual assertion count. The earlier M01-M04 smoke suite passed 21 requests and 40 assertions. Follow [Paystack test-mode setup](../paystack-sandbox-setup.md) for the remaining gateway evidence.
 
 ## Next milestone prompt
 

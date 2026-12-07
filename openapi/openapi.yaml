@@ -160,6 +160,7 @@ paths:
       tags: [Payments]
       operationId: reconcilePayments
       summary: Owner triggers bounded provider verification of pending payments and unknown refunds
+      description: The response reports attempted lookups, not settled counts. An unknown refund is completed only after provider verification matches its amount, currency, and original payment reference or provider transaction ID; a partial refund leaves the booking paid.
       responses:
         '200': { description: Attempted verification counts. }
         '403': { description: Owner role required. }

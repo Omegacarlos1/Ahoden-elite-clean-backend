@@ -5,7 +5,7 @@ import type { Knex } from 'knex';
 import { appendAuditEvent } from '../../database/audit.js';
 import { AppError } from '../../http/errors.js';
 import type { AuthenticatedUser } from '../../security/authentication.js';
-import type { PaymentProvider } from './payment-provider.js';
+import { PaystackHttpError, type PaymentProvider } from './payment-provider.js';
 import { PaymentsRepository, type AttemptRow } from './payments.repository.js';
 
 function integer(value: number | string): number {
@@ -77,7 +77,14 @@ export class PaymentsService {
         await tx('payment_attempts').where({ id: attempt.id, state: 'unknown' }).update({ state: 'pending', checkout_url: checkout.checkoutUrl, updated_at: tx.fn.now() });
         await this.repo.history(tx, { booking_id: bookingId, attempt_id: attempt.id, event: 'checkout.initialized', currency: 'GHS', reference });
       });
-    } catch {
+    } catch (error) {
+      if (this.provider.name === 'paystack') {
+        const reason = error instanceof PaystackHttpError ? 'provider_http_error'
+          : error instanceof Error && error.name === 'TimeoutError' ? 'timeout'
+            : error instanceof TypeError ? 'network_error' : 'invalid_provider_response';
+        request.log.warn({ provider: 'paystack', operation: 'checkout_initialize', reason,
+          ...(error instanceof PaystackHttpError ? { providerStatus: error.status, providerCategory: error.category } : {}) }, 'Payment checkout initialization is uncertain');
+      }
       // The provider may have created a checkout. Reconcile by reference; never blindly initialize again.
     }
     return safeAttempt((await this.repo.attempt(this.db, attempt.id))!);
@@ -265,8 +272,9 @@ export class PaymentsService {
         if (attempt === undefined) continue;
         const verified = await this.provider.verifyRefund(id);
         if (verified.status === 'missing' || verified.status === 'pending') continue;
-        if (verified.amountMinor !== integer(row.amount_minor) || verified.currency !== row.currency ||
-          verified.transactionReference !== (attempt.provider_transaction_id ?? attempt.reference)) continue;
+        const transactionMatches = verified.transactionReference === attempt.reference ||
+          (attempt.provider_transaction_id !== null && verified.transactionReference === attempt.provider_transaction_id);
+        if (verified.amountMinor !== integer(row.amount_minor) || verified.currency !== row.currency || !transactionMatches) continue;
         await this.db.transaction(async (tx) => {
           const current = await this.repo.financialRequest(tx, id, true);
           if (current === undefined || !['executing', 'unknown'].includes(current.state)) return;

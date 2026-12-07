@@ -174,6 +174,30 @@ describe('M05 payment and approval integration', () => {
     const overCap = await create(unknownApp, 10000);
     expect(overCap.status).to.equal(409);
     expect((await db<{ payment_status: string }>('bookings').where('id', bookingId).first())!.payment_status).to.equal('paid');
+
+    // Paystack's refund lookup can identify the original payment by its reference
+    // even when payment verification stored a numeric provider transaction ID.
+    await db('payment_attempts').where({ id: attemptId }).update({ provider_transaction_id: '6837534669' });
+    class RecoveredRefund extends FakePaymentProvider {
+      constructor(secret: string, private readonly transactionReference: string) { super(secret); }
+      override verifyRefund(): Promise<{ status: 'success'; amountMinor: number; currency: string; transactionReference: string }> {
+        return Promise.resolve({ status: 'success', amountMinor: 20000, currency: 'GHS', transactionReference: this.transactionReference });
+      }
+    }
+    const reconcileWith = (transactionReference: string) => createApp({ environment: env, logger: createLogger('silent'),
+      databaseProbe: createDatabaseProbe(db), apiRouter: createPaymentsRouter(db, env,
+        { provider: new RecoveredRefund(env.accessTokenSecret, transactionReference) }) });
+    const wrongReference = await request(reconcileWith('other-payment')).post('/api/v1/payments/reconcile').set('Authorization', ownerToken).send({});
+    expect(wrongReference.status).to.equal(200);
+    expect((await db<{ state: string }>('financial_requests').where('id', unknownId).first())!.state).to.equal('unknown');
+    const recovered = await request(reconcileWith(reference)).post('/api/v1/payments/reconcile').set('Authorization', ownerToken).send({});
+    expect(recovered.status).to.equal(200);
+    expect((await db<{ state: string }>('financial_requests').where('id', unknownId).first())!.state).to.equal('completed');
+    expect((await db<{ payment_status: string }>('bookings').where('id', bookingId).first())!.payment_status).to.equal('paid');
+    const settlementEvents = await db('payment_history').where({ attempt_id: attemptId, event: 'refund.completed', amount_minor: 20000 });
+    expect(settlementEvents.length).to.equal(1);
+    await request(reconcileWith(reference)).post('/api/v1/payments/reconcile').set('Authorization', ownerToken).send({});
+    expect((await db('payment_history').where({ attempt_id: attemptId, event: 'refund.completed', amount_minor: 20000 })).length).to.equal(1);
   });
 
   it('reconciliation retries pending provider outcomes', async () => {

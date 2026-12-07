@@ -25,6 +25,10 @@ PAYMENTS_PRODUCTION_ENABLED=false
 
 Apply migrations with `npm run db:migrate`, then start the API with `npm run dev`. Confirm `/ready` returns 200. Use a new booking with an unexpired reservation; the default payment hold is 15 minutes.
 
+If checkout responds `201` with `state: "unknown"` and `checkoutUrl: null`, do not create a second attempt for that booking. Check the backend terminal for `Payment checkout initialization is uncertain`. The log contains `reason` and, for a Paystack HTTP rejection, `providerStatus` and `providerCategory`; it excludes the provider response body and credentials. `provider_http_error` means Paystack returned a non-2xx response, `network_error` means the HTTP request failed, `timeout` means it exceeded the request deadline, and `invalid_provider_response` means the returned data did not contain a usable checkout URL. The fixed `providerCategory` is a hint based on Paystack's message, not a confirmed account diagnosis; `unclassified` means the message did not match a known category. Inspect the matching Test Mode account and configuration, reconcile the original attempt, and use a fresh booking only after diagnosing the cause.
+
+The category matcher distinguishes an email address from an IP address. An earlier version classified any provider message containing `address` as `ip_not_allowed`; a `400` with that category from the earlier version is therefore inconclusive. Use the corrected logger before deciding that an IP whitelist is at fault.
+
 ## Stable webhook endpoint
 
 The Paystack **test-mode webhook URL** must be a public HTTPS address that reaches this backend at:
@@ -33,7 +37,7 @@ The Paystack **test-mode webhook URL** must be a public HTTPS address that reach
 https://<stable-staging-host>/api/v1/payments/webhooks/paystack
 ```
 
-Set that URL in the Test Mode dashboard. A stable staging host avoids repeated dashboard edits. For local testing, a temporary HTTPS tunnel can forward to port 3000, but its URL must be updated in Paystack whenever it changes. Paystack cannot call `localhost`. Keep the backend and tunnel running during tests. The adapter verifies the raw body and timestamped `Paystack-Signature` using `PAYSTACK_WEBHOOK_SECRET`, with `X-Paystack-Signature` fallback only while Paystack still sends that older header. [Webhook setup and local tunnel instructions](https://paystack.com/docs/v2/developer-tools/integration/webhooks).
+Set that URL in the Test Mode dashboard. A stable staging host avoids repeated dashboard edits. For local testing, a temporary HTTPS tunnel can forward to port 3000, but its URL must be updated in Paystack whenever it changes. Paystack cannot call `localhost`. Keep the backend and tunnel running during tests. The adapter verifies the raw body and timestamped `Paystack-Signature` using `PAYSTACK_WEBHOOK_SECRET` when configured. If no separate signing secret is configured, it verifies the older `X-Paystack-Signature` with `PAYSTACK_SECRET_KEY`, even when Paystack sends both headers. Once a signing secret is configured, an invalid timestamped signature cannot fall back to the older header. [Webhook setup and local tunnel instructions](https://paystack.com/docs/v2/developer-tools/integration/webhooks).
 
 The browser return URL is a separate HTTPS page under the approved frontend origin. It never marks a booking paid. In production configuration, its origin must be listed in `CORS_ORIGINS`.
 
