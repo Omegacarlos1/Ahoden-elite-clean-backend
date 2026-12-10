@@ -177,6 +177,8 @@ Next prompt: return the complete prompt from docs/prompts/M06.md.
 
 ## M06 Cleaner attendance checklists and photo evidence
 
+Client acceptance: the user approved M06 on 10 December 2026 after manual Postman testing. The user did not provide a complete request-by-request result log or counts. Technical status remains IMPLEMENTED WITH BLOCKED VERIFICATION because the M05 prerequisite and M06 external storage and production policy gates remain open. Approval does not authorize production activation, deployment, or starting M07.
+
 Effort: 6–8 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.3, 4.9.
 
 Deliverables: Implement assigned-job views, check-in/out, append-only attendance events, geofence/accuracy checks, exception review and service-specific checklist versions. Reject client authority over recorded event time; offline reports record capture metadata separately from receipt time and require policy-based review. Implement private photo upload intents and verified upload completion, consent records, content validation, upload quotas, hashes and authorized expiring download URLs. Completion requires approved attendance, checklist and before/after evidence, or an explicit audited exception.

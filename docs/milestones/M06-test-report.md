@@ -2,7 +2,7 @@
 
 ## Status and environment
 
-- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**; client acceptance and production launch are not implied.
+- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. The user approved M06 on 10 December 2026 after manual Postman testing; production launch is not implied.
 - Date: 7 December 2026, client timezone Africa/Lagos.
 - Runtime: Node.js 24.19.0; npm 11.17.0; Windows PowerShell; local XAMPP MariaDB 10.4.32. Test database: guarded `ahoden_elite_clean_test`; development migration: guarded local development database.
 - Production-equivalent MySQL 8.4 CI for M06: GitHub Actions `backend-ci` run 47887092885 on commit `94bb252` completed successfully. Its `verify` job passed `npm ci`, lint, typecheck, build, unit, API, guarded migration/reset, integration and local Postman smoke steps. The workflow result does not verify external storage or live policy.
@@ -23,7 +23,7 @@
 | `postman environment lint postman/Ahoden_Local.environment.json --fail-severity warning` | 0 | No local issues | Local Postman CLI |
 | `npm run test:postman -- --env-var baseUrl=http://127.0.0.1:3004 --no-report-events` | 0 | 21 requests, 40 assertions, 0 failures | Compiled API + isolated test MariaDB |
 | `npm run test:postman:m05 -- --env-var baseUrl=http://127.0.0.1:3004 --no-report-events` | 0 | 12 requests, 20 assertions, 0 failures after guarded test reset and explicit local fake provider | Compiled API + isolated test MariaDB + fake provider |
-| M06 Postman manual folder | not run | Requires locally issued role tokens and a paid assigned test job; real HTTP behavior was exercised by integration tests instead | Manual sample only |
+| M06 Postman manual folder | user reported testing | User approved M06 on 10 December 2026 after manual Postman testing. Screenshots in the conversation show individual 201 responses and diagnostic 400/409 responses, but no complete request-by-request result log or pass/fail count was supplied. This is user-reported manual evidence, separate from automated smoke checks. | User's Postman environment |
 | GitHub Actions `backend-ci` run 47887092885 | 0 | All `verify` steps passed, including MySQL 8.4 migration and integration. Exact CI test counts were not fetched; local counts are reported above. | Ubuntu + MySQL 8.4 |
 | External private storage provider | not run | Verification blocked by unselected provider and credentials | External |
 

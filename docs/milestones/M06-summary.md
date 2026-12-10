@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. Local MariaDB and MySQL 8.4 GitHub Actions run 47887092885 passed; M05 prerequisite and external storage/policy gates remain blocked. This is not client acceptance or production authorization.
+- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. Local MariaDB and MySQL 8.4 GitHub Actions run 47887092885 passed; M05 prerequisite and external storage/policy gates remain blocked. The user approved M06 on 10 December 2026 after manual Postman testing; this is not production authorization.
 - Branch: `feature/B06-cleaner-attendance-checklists-photo-evidence`.
 - PRD: 4.3 staff GPS attendance and job proof; 4.9 privacy, access control and photo consent.
 - Prerequisite: M05 remains **IMPLEMENTED WITH BLOCKED VERIFICATION**. Its deferred Paystack sandbox scenarios are a recorded prerequisite blocker, although the M05 local fake, MariaDB and prior MySQL 8.4 checks passed.
