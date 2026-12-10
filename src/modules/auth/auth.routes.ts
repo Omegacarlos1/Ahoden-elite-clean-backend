@@ -10,6 +10,7 @@ import { createRateLimit } from '../../http/rate-limit.js';
 import { createTotpSecret, decryptSecret, digest, encryptSecret, hashPassword, randomToken, signToken, verifyPassword, verifyToken, verifyTotp } from '../../security/auth-crypto.js';
 import { createCatalogueRouter } from '../catalogue/catalogue.routes.js';
 import { createBookingsRouter } from '../bookings/bookings.routes.js';
+import { createAttendanceRouter } from '../attendance/attendance.routes.js';
 import { createPaymentsRouter } from '../payments/payments.routes.js';
 import type { PaymentProvider } from '../payments/payment-provider.js';
 
@@ -115,6 +116,7 @@ export function createAuthRouter(database: Knex, environment: Environment, deliv
 
   router.use(createCatalogueRouter(database, environment));
   router.use(createBookingsRouter(database, environment));
+  router.use(createAttendanceRouter(database, environment));
   router.use(createPaymentsRouter(database, environment, paymentProvider === undefined ? {} : { provider: paymentProvider }));
   return router;
 }

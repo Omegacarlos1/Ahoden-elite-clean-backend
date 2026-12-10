@@ -724,6 +724,9 @@ export class BookingsService {
       if (['delayed', 'exception'].includes(input.state) && input.reason === undefined) {
         throw new AppError(400, 'TRANSITION_REASON_REQUIRED', 'This state transition requires a reason.');
       }
+      if (input.state === 'completed') {
+        await this.ensureCompletionEvidence(transaction, job.id, booking.current_quote_id);
+      }
 
       await transaction('jobs').where({ id: job.id }).update({
         job_state: input.state,
@@ -753,6 +756,32 @@ export class BookingsService {
       const updated = await this.repository.jobById(transaction, job.id);
       return this.presentJob(transaction, updated!);
     });
+  }
+
+  private async ensureCompletionEvidence(transaction: Knex.Transaction, jobId: string, quoteId: string): Promise<void> {
+    const exception: unknown = await transaction('job_evidence_exceptions').where({ job_id: jobId }).orderBy('created_at', 'desc').first();
+    if (exception) return;
+    const assignments = await transaction<{ job_id: string; cleaner_user_id: string }>('job_assignments').where({ job_id: jobId }).whereNull('revoked_at').select('cleaner_user_id');
+    if (assignments.length === 0) throw new AppError(409, 'JOB_EVIDENCE_INCOMPLETE', 'Assigned cleaner evidence is required.');
+    const quote = await transaction<{ id: string; service_id: string }>('quotes').where({ id: quoteId }).first();
+    if (!quote) throw new AppError(500, 'BOOKING_STATE_INCOMPLETE', 'Job quote is unavailable.');
+    const snapshot = await transaction<{ job_id: string; checklist_version_id: string }>('job_checklist_snapshots').where({ job_id: jobId }).first();
+    if (!snapshot) throw new AppError(409, 'JOB_EVIDENCE_INCOMPLETE', 'Service checklist is required.');
+    for (const assignment of assignments) {
+      const events = await transaction<{ id: string; job_id: string; cleaner_user_id: string; sequence: number; kind: string; review_state: string }>('attendance_events').where({ job_id: jobId, cleaner_user_id: assignment.cleaner_user_id }).orderBy('sequence', 'asc');
+      if (events.length !== 2 || events[0]?.kind !== 'check_in' || events[1]?.kind !== 'check_out') throw new AppError(409, 'JOB_EVIDENCE_INCOMPLETE', 'Approved attendance is required.');
+      for (const event of events) {
+        if (event.review_state === 'approved') continue;
+        const review = await transaction<{ attendance_event_id: string; decision: string }>('attendance_reviews').where({ attendance_event_id: event.id }).first();
+        if (review?.decision !== 'approved') throw new AppError(409, 'JOB_EVIDENCE_INCOMPLETE', 'Approved attendance is required.');
+      }
+      const checklist: unknown = await transaction('job_checklists').where({ job_id: jobId, cleaner_user_id: assignment.cleaner_user_id, checklist_version_id: snapshot.checklist_version_id }).first();
+      if (!checklist) throw new AppError(409, 'JOB_EVIDENCE_INCOMPLETE', 'Completed checklist is required.');
+    }
+    for (const kind of ['before', 'after']) {
+      const photo: unknown = await transaction('job_photos').where({ job_id: jobId, kind, state: 'verified' }).first();
+      if (!photo) throw new AppError(409, 'JOB_EVIDENCE_INCOMPLETE', 'Verified before and after photos are required.');
+    }
   }
 
   private async claimIdempotency(

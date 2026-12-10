@@ -111,28 +111,153 @@
       "item": [
         {
           "name": "Register customer - 201",
-          "event": [{"listen":"prerequest","script":{"type":"text/javascript","exec":["if (!pm.collectionVariables.get('m02Email')) pm.collectionVariables.set('m02Email', `postman-${Date.now()}@example.test`);"]}},{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('status is 201', () => pm.response.to.have.status(201));","const json=pm.response.json(); pm.expect(json.user.role).to.eql('customer'); pm.collectionVariables.set('m02UserId', json.user.id);"]}}],
-          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"email\":\"{{m02Email}}\",\"displayName\":\"Postman Customer\",\"password\":\"Postman password 1!\"}"},"url":"{{baseUrl}}/api/v1/auth/register"}
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('m02Email')) pm.collectionVariables.set('m02Email', `postman-${Date.now()}@example.test`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const json=pm.response.json(); pm.expect(json.user.role).to.eql('customer'); pm.collectionVariables.set('m02UserId', json.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{m02Email}}\",\"displayName\":\"Postman Customer\",\"password\":\"Postman password 1!\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/register"
+          }
         },
         {
           "name": "Reject role injection - 400",
-          "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('status is 400', () => pm.response.to.have.status(400));","pm.test('validation envelope', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"]}}],
-          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"email\":\"injection@example.test\",\"displayName\":\"Injected\",\"password\":\"Postman password 1!\",\"role\":\"owner\"}"},"url":"{{baseUrl}}/api/v1/auth/register"}
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('validation envelope', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"injection@example.test\",\"displayName\":\"Injected\",\"password\":\"Postman password 1!\",\"role\":\"owner\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/register"
+          }
         },
         {
           "name": "Invalid login is generic - 401",
-          "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('status is 401', () => pm.response.to.have.status(401));","pm.test('generic message', () => pm.expect(pm.response.json().error.message).to.eql('Email or password is invalid.'));"]}}],
-          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"email\":\"{{m02Email}}\",\"password\":\"Wrong password!\"}"},"url":"{{baseUrl}}/api/v1/auth/login"}
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('generic message', () => pm.expect(pm.response.json().error.message).to.eql('Email or password is invalid.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{m02Email}}\",\"password\":\"Wrong password!\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
         },
         {
           "name": "Login customer - 200",
-          "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('status is 200', () => pm.response.to.have.status(200));","pm.collectionVariables.set('m02AccessToken', pm.response.json().accessToken);"]}}],
-          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"email\":\"{{m02Email}}\",\"password\":\"Postman password 1!\"}"},"url":"{{baseUrl}}/api/v1/auth/login"}
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('m02AccessToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{m02Email}}\",\"password\":\"Postman password 1!\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
         },
         {
           "name": "Current user - 200",
-          "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('status is 200', () => pm.response.to.have.status(200));","pm.test('same customer', () => pm.expect(pm.response.json().user.id).to.eql(pm.collectionVariables.get('m02UserId')));"]}}],
-          "request": {"method":"GET","header":[{"key":"Authorization","value":"Bearer {{m02AccessToken}}"}],"url":"{{baseUrl}}/api/v1/auth/me"}
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('same customer', () => pm.expect(pm.response.json().user.id).to.eql(pm.collectionVariables.get('m02UserId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
         }
       ]
     },
@@ -178,8 +303,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -206,7 +337,10 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              }
             ],
             "url": "{{baseUrl}}/api/v1/addresses",
             "description": "List the logged-in customer's own addresses; expected 200."
@@ -230,8 +364,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -258,7 +398,10 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              }
             ],
             "url": "{{baseUrl}}/api/v1/quotes/{{m03QuoteId}}",
             "description": "Read the logged-in customer's immutable quote; expected 200."
@@ -297,11 +440,23 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" },
-              { "key": "Idempotency-Key", "value": "{{m04BookingKey}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{m04BookingKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\"quoteId\":\"{{m03QuoteId}}\"}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"quoteId\":\"{{m03QuoteId}}\"}"
+            },
             "url": "{{baseUrl}}/api/v1/bookings",
             "description": "Customer converts the current quote once. Capacity is held but booking/payment/job remain pending until M05 verifies payment."
           }
@@ -323,11 +478,23 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" },
-              { "key": "Idempotency-Key", "value": "{{m04BookingKey}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{m04BookingKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\"quoteId\":\"{{m03QuoteId}}\"}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"quoteId\":\"{{m03QuoteId}}\"}"
+            },
             "url": "{{baseUrl}}/api/v1/bookings"
           }
         },
@@ -347,7 +514,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{m02AccessToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}"
           }
         },
@@ -367,7 +539,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{m02AccessToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/bookings?page=1&pageSize=25"
           }
         },
@@ -397,11 +574,23 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" },
-              { "key": "Idempotency-Key", "value": "{{m04InjectionKey}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{m04InjectionKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\"quoteId\":\"{{m03QuoteId}}\",\"paymentStatus\":\"paid\"}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"quoteId\":\"{{m03QuoteId}}\",\"paymentStatus\":\"paid\"}"
+            },
             "url": "{{baseUrl}}/api/v1/bookings"
           }
         },
@@ -422,11 +611,23 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" },
-              { "key": "Idempotency-Key", "value": "m04-customer-assignment" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "m04-customer-assignment"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\"cleanerIds\":[\"71000000-0000-4000-8000-000000000011\"]}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cleanerIds\":[\"71000000-0000-4000-8000-000000000011\"]}"
+            },
             "url": "{{baseUrl}}/api/v1/jobs/{{m04JobId}}/assignments"
           }
         },
@@ -447,10 +648,19 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\"reason\":\"Postman M04 cancellation check\"}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\":\"Postman M04 cancellation check\"}"
+            },
             "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/cancel"
           }
         }
@@ -477,11 +687,23 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{m04ManagerAccessToken}}" },
-              { "key": "Idempotency-Key", "value": "m04-manual-assignment-001" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m04ManagerAccessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "m04-manual-assignment-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\"cleanerIds\":[\"{{m04CleanerId}}\"]}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cleanerIds\":[\"{{m04CleanerId}}\"]}"
+            },
             "url": "{{baseUrl}}/api/v1/jobs/{{m04PaidJobId}}/assignments",
             "description": "Role: manager; expected 201 only for a confirmed booking with verified paid state and an available cleaner."
           }
@@ -494,40 +716,134 @@
       "item": [
         {
           "name": "Create hosted payment attempt - 201",
-          "request": { "method": "POST", "header": [
-            { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" },
-            { "key": "Idempotency-Key", "value": "m05-local-checkout-001" },
-            { "key": "Content-Type", "value": "application/json" }
-          ], "body": { "mode": "raw", "raw": "{\"method\":\"momo\",\"returnUrl\":\"https://example.test/payment-return\"}" }, "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payment-attempts" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('status 201', () => pm.response.to.have.status(201));",
-            "pm.test('checkout remains pending', () => { const d=pm.response.json().data; pm.expect(d.currency).to.eql('GHS'); pm.expect(d.state).to.eql('pending'); pm.expect(d.checkoutUrl).to.include('example.test/checkout/'); pm.environment.set('m05PaymentId', d.id); });"
-          ] } }]
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "m05-local-checkout-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"method\":\"momo\",\"returnUrl\":\"https://example.test/payment-return\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payment-attempts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('checkout remains pending', () => { const d=pm.response.json().data; pm.expect(d.currency).to.eql('GHS'); pm.expect(d.state).to.eql('pending'); pm.expect(d.checkoutUrl).to.include('example.test/checkout/'); pm.environment.set('m05PaymentId', d.id); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Replay hosted payment attempt - 201",
-          "request": { "method": "POST", "header": [
-            { "key": "Authorization", "value": "Bearer {{m02AccessToken}}" },
-            { "key": "Idempotency-Key", "value": "m05-local-checkout-001" },
-            { "key": "Content-Type", "value": "application/json" }
-          ], "body": { "mode": "raw", "raw": "{\"method\":\"momo\",\"returnUrl\":\"https://example.test/payment-return\"}" }, "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payment-attempts" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('status 201', () => pm.response.to.have.status(201));",
-            "pm.test('same attempt', () => pm.expect(pm.response.json().data.id).to.eql(pm.environment.get('m05PaymentId')));"
-          ] } }]
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "m05-local-checkout-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"method\":\"momo\",\"returnUrl\":\"https://example.test/payment-return\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payment-attempts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('same attempt', () => pm.expect(pm.response.json().data.id).to.eql(pm.environment.get('m05PaymentId')));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Read pending payment - 200",
-          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{m02AccessToken}}" }], "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payments" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('status 200', () => pm.response.to.have.status(200));",
-            "pm.test('still unpaid', () => pm.expect(pm.response.json().data.paymentStatus).to.eql('pending'));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m02AccessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('still unpaid', () => pm.expect(pm.response.json().data.paymentStatus).to.eql('pending'));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Reject bad webhook signature - 401",
-          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "x-fake-signature", "value": "invalid" }], "body": { "mode": "raw", "raw": "{\"reference\":\"forged\"}" }, "url": "{{baseUrl}}/api/v1/payments/webhooks/fake" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 401', () => pm.response.to.have.status(401));"] } }]
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-fake-signature",
+                "value": "invalid"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reference\":\"forged\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/payments/webhooks/fake"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -540,47 +856,229 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{m05CustomerAccessToken}}" },
-              { "key": "Idempotency-Key", "value": "m05-postman-attempt-001" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m05CustomerAccessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "m05-postman-attempt-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\"method\":\"momo\",\"returnUrl\":\"{{m05ReturnUrl}}\"}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"method\":\"momo\",\"returnUrl\":\"{{m05ReturnUrl}}\"}"
+            },
             "url": "{{baseUrl}}/api/v1/bookings/{{m05BookingId}}/payment-attempts"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('status 201', () => pm.response.to.have.status(201));",
-            "pm.test('pending GHS attempt', () => { const d=pm.response.json().data; pm.expect(d.currency).to.eql('GHS'); pm.expect(d.state).to.be.oneOf(['pending','unknown']); pm.expect(d.amountMinor).to.be.above(0); pm.environment.set('m05PaymentId', d.id); });"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('pending GHS attempt', () => { const d=pm.response.json().data; pm.expect(d.currency).to.eql('GHS'); pm.expect(d.state).to.be.oneOf(['pending','unknown']); pm.expect(d.amountMinor).to.be.above(0); pm.environment.set('m05PaymentId', d.id); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "List owned payments - 200",
-          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{m05CustomerAccessToken}}" }], "url": "{{baseUrl}}/api/v1/bookings/{{m05BookingId}}/payments" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));", "pm.test('attempt listed', () => pm.expect(pm.response.json().data.attempts).to.be.an('array')); "] } }]
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m05CustomerAccessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bookings/{{m05BookingId}}/payments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('attempt listed', () => pm.expect(pm.response.json().data.attempts).to.be.an('array')); "
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Refund request - 201 after verified payment",
-          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{m05ManagerAccessToken}}" }, { "key": "Idempotency-Key", "value": "m05-manual-refund-001" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"amountMinor\":10000,\"reason\":\"Approved cancellation\"}" }, "url": "{{baseUrl}}/api/v1/payments/{{m05PaymentId}}/refund-requests" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 201', () => pm.response.to.have.status(201));", "pm.test('approval pending', () => { const d=pm.response.json().data; pm.expect(d.state).to.eql('requested'); pm.environment.set('m05FinancialRequestId', d.id); });"] } }]
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m05ManagerAccessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "m05-manual-refund-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountMinor\":10000,\"reason\":\"Approved cancellation\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/payments/{{m05PaymentId}}/refund-requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('approval pending', () => { const d=pm.response.json().data; pm.expect(d.state).to.eql('requested'); pm.environment.set('m05FinancialRequestId', d.id); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Manager cannot approve refund - 403",
-          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{m05ManagerAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"approve\":true}" }, "url": "{{baseUrl}}/api/v1/financial-requests/{{m05FinancialRequestId}}/review" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 403', () => pm.response.to.have.status(403));"] } }]
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m05ManagerAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"approve\":true}"
+            },
+            "url": "{{baseUrl}}/api/v1/financial-requests/{{m05FinancialRequestId}}/review"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Owner approves refund - 200",
-          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{m05OwnerAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"approve\":true}" }, "url": "{{baseUrl}}/api/v1/financial-requests/{{m05FinancialRequestId}}/review" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));", "pm.test('approved', () => pm.expect(pm.response.json().data.state).to.eql('approved')); "] } }]
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m05OwnerAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"approve\":true}"
+            },
+            "url": "{{baseUrl}}/api/v1/financial-requests/{{m05FinancialRequestId}}/review"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('approved', () => pm.expect(pm.response.json().data.state).to.eql('approved')); "
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Owner executes refund - 200",
-          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{m05OwnerAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}" }, "url": "{{baseUrl}}/api/v1/refund-requests/{{m05FinancialRequestId}}/execute" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));", "pm.test('provider outcome recorded', () => pm.expect(pm.response.json().data.state).to.be.oneOf(['completed','unknown','failed']));"] } }]
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m05OwnerAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{baseUrl}}/api/v1/refund-requests/{{m05FinancialRequestId}}/execute"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('provider outcome recorded', () => pm.expect(pm.response.json().data.state).to.be.oneOf(['completed','unknown','failed']));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Duplicate refund execution - 409",
-          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{m05OwnerAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}" }, "url": "{{baseUrl}}/api/v1/refund-requests/{{m05FinancialRequestId}}/execute" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('status 409', () => pm.response.to.have.status(409));"] } }]
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{m05OwnerAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{baseUrl}}/api/v1/refund-requests/{{m05FinancialRequestId}}/execute"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -609,7 +1107,732 @@
           ]
         }
       ]
+    },
+    {
+      "name": "M06 Attendance and Evidence - Manual fixture",
+      "description": "Requires a paid assigned job, manager-set development geofence, owner checklist version, customer consent and private local photo content. These are manual samples; do not include in automated smoke until an isolated fixture runner exists.",
+      "item": [
+        {
+          "name": "Assigned cleaner jobs - 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cleanerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cleaner/jobs",
+            "description": "M06 manual fixture; role: cleaner; expected 200. Use labelled nonproduction paid, assigned jobs and locally issued role tokens."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set job geofence - 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/geofence",
+            "description": "M06 manual fixture; role: manager; expected 201. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitude\":5.6037,\"longitude\":-0.187,\"radiusMeters\":100,\"source\":\"DEVELOPMENT FIXTURE: verified job address\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong cleaner check in - 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherCleanerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/attendance/check-in",
+            "description": "M06 manual fixture; role: otherCleaner; expected 404. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitude\":5.6037,\"longitude\":-0.187,\"accuracyMeters\":15}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remote check in - 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cleanerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/attendance/check-in",
+            "description": "M06 manual fixture; role: cleaner; expected 409. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitude\":6.2,\"longitude\":-0.187,\"accuracyMeters\":15}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Low accuracy check in - 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cleanerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/attendance/check-in",
+            "description": "M06 manual fixture; role: cleaner; expected 409. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitude\":5.6037,\"longitude\":-0.187,\"accuracyMeters\":200}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check in - 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cleanerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/attendance/check-in",
+            "description": "M06 manual fixture; role: cleaner; expected 201. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitude\":5.6037,\"longitude\":-0.187,\"accuracyMeters\":15}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate check in - 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cleanerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/attendance/check-in",
+            "description": "M06 manual fixture; role: cleaner; expected 409. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitude\":5.6037,\"longitude\":-0.187,\"accuracyMeters\":15}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check out - 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cleanerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/attendance/check-out",
+            "description": "M06 manual fixture; role: cleaner; expected 201. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitude\":5.6037,\"longitude\":-0.187,\"accuracyMeters\":15}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer photo consent - 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/photo-consents",
+            "description": "M06 manual fixture; role: customer; expected 201. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"granted\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));",
+                  "if (pm.response.code === 201) pm.environment.set('consentId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No consent photo intent - 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cleanerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/photos/upload-intents",
+            "description": "M06 manual fixture; role: cleaner; expected 409. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"kind\":\"before\",\"contentType\":\"image/jpeg\",\"sizeBytes\":631,\"consentId\":\"00000000-0000-4000-8000-000000000000\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Before photo intent - 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cleanerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/photos/upload-intents",
+            "description": "M06 manual fixture; role: cleaner; expected 201. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"kind\":\"before\",\"contentType\":\"image/jpeg\",\"sizeBytes\":631,\"consentId\":\"{{consentId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));",
+                  "if (pm.response.code === 201) pm.environment.set('photoId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Complete unverified photo - 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cleanerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/photos/{{photoId}}/complete",
+            "description": "M06 manual fixture; role: cleaner; expected 409. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sha256\":\"{{photoSha256}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload private JPEG bytes - 201",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cleanerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "image/jpeg"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/photos/{{photoId}}/content",
+            "description": "Manual M06 fixture; role cleaner; expected 201.",
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": "tests/fixtures/m06-test-photo.jpg"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify uploaded photo - 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cleanerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/photos/{{photoId}}/complete",
+            "description": "Manual M06 fixture; role cleaner; expected 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sha256\":\"{{photoSha256}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner checklist version - 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/services/{{serviceId}}/checklist-versions",
+            "description": "M06 manual fixture; role: owner; expected 201. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"items\":[\"Clean surfaces\",\"Mop floors\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit checklist - 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cleanerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/checklists",
+            "description": "M06 manual fixture; role: cleaner; expected 201. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"completedItems\":[\"Clean surfaces\",\"Mop floors\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cross-customer photo grant - 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherCustomerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/photos/{{photoId}}/download-grants",
+            "description": "M06 manual fixture; role: otherCustomer; expected 404. Use labelled nonproduction paid, assigned jobs and locally issued role tokens."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer download grant - 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/photos/{{photoId}}/download-grants",
+            "description": "Manual M06 fixture; role customer; expected 201."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set('photoDownloadPath', pm.response.json().data.url);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer authorized download - 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}{{photoDownloadPath}}",
+            "description": "Manual M06 fixture; role customer; expected 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Evidence exception - 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/evidence-exceptions",
+            "description": "M06 manual fixture; role: manager; expected 201. Use labelled nonproduction paid, assigned jobs and locally issued role tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\":\"DEVELOPMENT FIXTURE: documented missing evidence\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
-
