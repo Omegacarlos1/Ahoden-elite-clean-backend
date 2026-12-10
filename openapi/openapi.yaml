@@ -908,6 +908,60 @@ paths:
       responses:
         '201': { description: Audited exception }
         '403': { description: Manager or owner required }
+  /api/v1/attendance/reviews:
+    get:
+      tags: [Attendance]
+      security: [{ bearerAuth: [] }]
+      summary: Review approved and excluded attendance intervals for a business period.
+      description: Manager or owner only. Africa/Accra dates; intervals start within the inclusive date range. Endpoints can cross midnight. Exact elapsed seconds are floored per approved interval to whole minutes. Unresolved, rejected, overlapping, missing checkout and anomalous intervals report zero approved minutes with a status and event provenance. Production access remains disabled pending policy approval.
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: cleanerId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: 'Rows plus timezone, input hash and rounding policy' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: Authentication required }
+        '403': { description: Manager or owner required }
+  /api/v1/attendance/{eventId}/hour-corrections:
+    post:
+      tags: [Attendance]
+      security: [{ bearerAuth: [] }]
+      summary: Append an audited manager correction without changing original attendance.
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [correctedAt, reason]
+              properties:
+                correctedAt: { type: string, format: date-time }
+                reason: { type: string, minLength: 10, maxLength: 255 }
+      responses:
+        '201': { description: Correction and audit committed }
+        '403': { description: Manager or owner required }
+        '404': { description: Attendance event absent }
+        '409': { description: Event already corrected }
+  /api/v1/payroll/hours/export:
+    get:
+      tags: [Payroll]
+      security: [{ bearerAuth: [] }]
+      summary: Export attendance hours and excluded intervals as CSV or XLSX.
+      description: Manager or owner only. The export actor, filters, input hash and generation time are recorded with an audit event before delivery. No wage amounts or deductions are calculated. Both formats carry UTC timestamps and explicit statuses; XLSX values are literal text/numbers, and CSV cells are escaped against formula injection.
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: cleanerId, in: query, schema: { type: string, format: uuid } }
+        - { name: format, in: query, required: true, schema: { type: string, enum: [csv, xlsx] } }
+      responses:
+        '200': { description: CSV or XLSX download; X-Export-Id identifies audit record }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: Authentication required }
+        '403': { description: Manager or owner required }
 components:
   requestBodies:
     AttendanceLocation:

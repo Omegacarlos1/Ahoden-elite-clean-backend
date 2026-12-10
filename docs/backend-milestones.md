@@ -202,7 +202,7 @@ Next prompt: return the complete prompt from docs/prompts/M07.md.
 
 ## M07 Working hours reviews and payroll exports
 
-Effort: 3–5 developer days. Status: NOT STARTED. PRD mapping: 4.4.
+Effort: 3–5 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.4.
 
 Deliverables: Calculate hours from valid approved attendance pairs, exclude overlapping intervals and unresolved anomalies, and retain calculation provenance. Implement manager review and CSV/XLSX export with date/cleaner filters and explicit business timezone. No salary transfers, statutory deductions or invented wage rules. Track export actor, filters and generation time.
 
@@ -312,4 +312,3 @@ Prerequisite: M10 technically verified, or explicitly record prerequisite blocke
 Deliver: Run the complete API journey and regressions; review authorization, upload security, dependency vulnerabilities and migrations. Load-test critical paths using a documented staging workload and agreed latency/error targets. Produce staging deployment, TLS/secrets configuration, backup/restore drill, health/monitoring, incident/runbook and rollback or forward-fix procedures. Complete data-retention jobs, private-file lifecycle and audit access controls. Prepare frontend API handover and client UAT scripts.
 Acceptance and tests: Fresh setup and upgrade migrations pass on production-equivalent MySQL. Demonstrate isolated backup restore and data integrity. No unresolved critical/high security findings without explicit recorded risk acceptance. Critical API journeys and Postman smoke suite pass; sandbox evidence and remaining production checks are recorded separately. Backend-ready does not mean full website accepted. Live payments/deployment require their specific authorization and client release gates.
 Next prompt: provide the frontend API handover and list pending client/production release checks; do not begin frontend implementation.
-

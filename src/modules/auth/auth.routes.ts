@@ -12,6 +12,7 @@ import { createCatalogueRouter } from '../catalogue/catalogue.routes.js';
 import { createBookingsRouter } from '../bookings/bookings.routes.js';
 import { createAttendanceRouter } from '../attendance/attendance.routes.js';
 import { createPaymentsRouter } from '../payments/payments.routes.js';
+import { createHoursRouter } from '../payroll/hours.routes.js';
 import type { PaymentProvider } from '../payments/payment-provider.js';
 
 type Role = 'customer' | 'cleaner' | 'manager' | 'admin' | 'owner';
@@ -117,6 +118,7 @@ export function createAuthRouter(database: Knex, environment: Environment, deliv
   router.use(createCatalogueRouter(database, environment));
   router.use(createBookingsRouter(database, environment));
   router.use(createAttendanceRouter(database, environment));
+  router.use(createHoursRouter(database, environment));
   router.use(createPaymentsRouter(database, environment, paymentProvider === undefined ? {} : { provider: paymentProvider }));
   return router;
 }

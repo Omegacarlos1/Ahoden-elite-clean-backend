@@ -1833,6 +1833,42 @@
           ]
         }
       ]
+    },
+    {
+      "name": "M07 Working hours - Manual fixtures",
+      "description": "Use nonproduction approved attendance and role tokens. These are manual samples; automated SQL coverage is in Mocha.",
+      "item": [
+        {
+          "name": "Manager reviews - 200",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/api/v1/attendance/reviews?from={{from}}&to={{to}}&cleanerId={{cleanerId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('review status 200', () => pm.response.to.have.status(200));", "pm.test('business timezone and rows', () => { const body = pm.response.json(); pm.expect(body.meta.timezone).to.eql('Africa/Accra'); pm.expect(body.data).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "Manager CSV export - 200",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/api/v1/payroll/hours/export?from={{from}}&to={{to}}&format=csv" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('CSV status 200', () => pm.response.to.have.status(200));", "pm.test('export audit ID', () => pm.expect(pm.response.headers.get('X-Export-Id')).to.be.a('string'));", "pm.test('CSV content type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'));"] } }]
+        },
+        {
+          "name": "Manager XLSX export - 200",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/api/v1/payroll/hours/export?from={{from}}&to={{to}}&format=xlsx" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('XLSX status 200', () => pm.response.to.have.status(200));", "pm.test('XLSX content type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml.sheet'));"] } }]
+        },
+        {
+          "name": "Customer export forbidden - 403",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/api/v1/payroll/hours/export?from={{from}}&to={{to}}&format=csv" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('customer forbidden', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "Cleaner export forbidden - 403",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{cleanerToken}}" }], "url": "{{baseUrl}}/api/v1/payroll/hours/export?from={{from}}&to={{to}}&format=csv" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('cleaner forbidden', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "Manager invalid period - 400",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/api/v1/attendance/reviews?from=2026-12-10&to=2026-12-09" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('invalid period 400', () => pm.response.to.have.status(400));"] } }]
+        }
+      ]
     }
   ]
 }
