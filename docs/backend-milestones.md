@@ -204,6 +204,8 @@ Next prompt: return the complete prompt from docs/prompts/M07.md.
 
 Effort: 3–5 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.4.
 
+M07 local MariaDB checks and MySQL 8.4 GitHub Actions run 48539794538 passed. M06 provider verification and client hours/export policy approval remain blocked. Production M07 routes remain disabled.
+
 Deliverables: Calculate hours from valid approved attendance pairs, exclude overlapping intervals and unresolved anomalies, and retain calculation provenance. Implement manager review and CSV/XLSX export with date/cleaner filters and explicit business timezone. No salary transfers, statutory deductions or invented wage rules. Track export actor, filters and generation time.
 
 Acceptance and verification: Test overnight jobs, missing checkout, overlap, exception corrections and rounding policy. Rejected/unresolved intervals are excluded or visibly flagged, never silently paid. Audit export/review. Customers and cleaners cannot export other staff hours. Protect CSV/XLSX against spreadsheet formula injection. Re-running a period gives the same result for the same input version.

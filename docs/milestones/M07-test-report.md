@@ -3,7 +3,7 @@
 ## Status and environment
 
 - Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. Date: 10 December 2026, client timezone Africa/Lagos.
-- Local Windows PowerShell, Node.js 24.19.0, npm 11.17.0, XAMPP MariaDB 10.4.32; guarded `ahoden_elite_clean_test` database. MariaDB results do not establish production MySQL 8.4 compatibility.
+- Local Windows PowerShell, Node.js 24.19.0, npm 11.17.0, XAMPP MariaDB 10.4.32; guarded `ahoden_elite_clean_test` database. GitHub Actions run 48539794538 separately verified the committed M07 code on MySQL 8.4.
 
 ## Verification
 
@@ -20,7 +20,7 @@
 | `postman environment lint postman/Ahoden_Local.environment.json --fail-severity warning` | 0 | No issues | Postman CLI/local |
 | `npm run test:postman -- --env-var baseUrl=http://127.0.0.1:3004 --no-report-events` | 0 | 21 requests, 40 assertions, 0 failures; M01–M04 smoke only | Compiled API and test MariaDB |
 | M07 Postman manual folder | not run | Fixture-bound samples only; no execution claim | Manual |
-| MySQL 8.4 CI for M07 | not run | Branch has no run evidence yet | CI |
+| GitHub Actions `backend-ci` run 48539794538 | 0 | `verify` job passed including MySQL 8.4 migrations, integration and existing Postman smoke; CI test counts not fetched | Ubuntu + MySQL 8.4 |
 
 ## Failures and fixes
 
@@ -31,6 +31,6 @@
 
 ## Limits and migration
 
-- Local calculation tests cover overnight intervals, missing checkout, unresolved review, overlap, corrections, deterministic repeat and whole-minute floor. Real DB integration covers migration, authenticated export and audit, correction/audit and original-event preservation. Dedicated MySQL 8.4 run and complete M07 manual Postman fixture flow remain open.
+- Local calculation tests cover overnight intervals, missing checkout, unresolved review, overlap, corrections, deterministic repeat and whole-minute floor. Real DB integration covers migration, authenticated export and audit, correction/audit and original-event preservation. MySQL 8.4 CI passed. The complete M07 manual Postman fixture flow remains open.
 - Test reset was restricted to the guarded test database. No production database or external provider was touched. Migration 007 is versioned and append-only; rollback would destroy M07 history and requires a backup and reviewed forward fix after deployment.
 - M06 provider/policy verification and B-003/B-004 business decisions remain blocked. Production M07 routes are disabled; therefore no live payroll export is authorized.

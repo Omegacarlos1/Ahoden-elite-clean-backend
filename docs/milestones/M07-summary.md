@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. PRD §4.4 implementation is local and production disabled. M06 is a blocked prerequisite because private storage/provider and policy verification remain pending. M05 is also technically blocked. MySQL 8.4 CI for this branch has not yet run at the time of this report.
+- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. PRD §4.4 implementation is production disabled. M06 is a blocked prerequisite because private storage/provider and policy verification remain pending. M05 is also technically blocked. MySQL 8.4 CI run 48539794538 passed for the M07 commit.
 - Branch: `feature/B07-working-hours-reviews-payroll-exports`. Existing unrelated working-tree edits were preserved.
 - No salary transfers, wages, tax, statutory deduction, or customer notification was added.
 
@@ -16,7 +16,7 @@
 | Permissions | Authentication and manager/owner authorization on every M07 route; integration rejects customer review, correction and export | Local pass; cleaner denial follows same shared role guard, with Postman negative sample |
 | Spreadsheet injection | CSV leading formula characters are prefixed and quoted; XLSX values are literal inline strings or numbers without formula elements | Unit pass |
 | Determinism | Stable ordering and SHA-256 input hash; unit test repeats calculation for identical input | Local pass |
-| MySQL 8.4 and prerequisite | Current M07 branch CI not yet available; M06 external provider remains blocked | Blocked |
+| MySQL 8.4 and prerequisite | GitHub Actions run 48539794538 passed; M06 external provider remains blocked | CI pass; prerequisite blocked |
 
 ## Implementation and API/schema changes
 
