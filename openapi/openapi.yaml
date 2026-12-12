@@ -923,6 +923,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { description: Authentication required }
         '403': { description: Manager or owner required }
+        '404': { description: Unknown cleaner filter }
   /api/v1/attendance/{eventId}/hour-corrections:
     post:
       tags: [Attendance]
@@ -962,6 +963,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { description: Authentication required }
         '403': { description: Manager or owner required }
+        '404': { description: Unknown cleaner filter }
 components:
   requestBodies:
     AttendanceLocation:

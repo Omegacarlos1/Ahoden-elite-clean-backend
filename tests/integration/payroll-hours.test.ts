@@ -9,12 +9,12 @@ import { createHoursRouter } from '../../src/modules/payroll/hours.routes.js';
 import { signToken } from '../../src/security/auth-crypto.js';
 
 describe('M07 payroll export SQL and permissions', () => {
-  const environment = loadEnvironment(); const managerId = '77000000-0000-4000-8000-000000000001'; const customerId = '77000000-0000-4000-8000-000000000002';
+  const environment = loadEnvironment(); const managerId = '77000000-0000-4000-8000-000000000001'; const customerId = '77000000-0000-4000-8000-000000000002'; const cleanerId = '77000000-0000-4000-8000-000000000003';
   let db: Knex;
   const token = (id: string, role: 'manager' | 'customer') => signToken({ sub: id, role, purpose: 'access' }, environment.accessTokenSecret, 3600);
   before(async () => {
     db = createDatabase(environment.databaseUrl);
-    await db('users').insert([{ id: managerId, email: 'm07-manager@example.test', display_name: 'M07 Manager', password_hash: 'fixture', role: 'manager', status: 'active' }, { id: customerId, email: 'm07-customer@example.test', display_name: 'M07 Customer', password_hash: 'fixture', role: 'customer', status: 'active' }]);
+    await db('users').insert([{ id: managerId, email: 'm07-manager@example.test', display_name: 'M07 Manager', password_hash: 'fixture', role: 'manager', status: 'active' }, { id: customerId, email: 'm07-customer@example.test', display_name: 'M07 Customer', password_hash: 'fixture', role: 'customer', status: 'active' }, { id: cleanerId, email: 'm07-cleaner@example.test', display_name: 'M07 Cleaner', password_hash: 'fixture', role: 'cleaner', status: 'active' }]);
   });
   after(async () => { await db.destroy(); });
   it('denies customer review and export, validates period, and audits a CSV export', async () => {
@@ -23,6 +23,13 @@ describe('M07 payroll export SQL and permissions', () => {
     expect((await request(app).get(path).set('Authorization', `Bearer ${token(customerId, 'customer')}`)).status).to.equal(403);
     expect((await request(app).get('/api/v1/attendance/reviews?from=2026-12-09&to=2026-12-10').set('Authorization', `Bearer ${token(customerId, 'customer')}`)).status).to.equal(403);
     expect((await request(app).get('/api/v1/attendance/reviews?from=2026-12-10&to=2026-12-09').set('Authorization', `Bearer ${token(managerId, 'manager')}`)).status).to.equal(400);
+    const unknownCleanerPath = `${path}&cleanerId=00000000-0000-4000-8000-000000000000`;
+    const unknownCleaner = await request(app).get(unknownCleanerPath).set('Authorization', `Bearer ${token(managerId, 'manager')}`);
+    expect(unknownCleaner.status).to.equal(404);
+    expect(unknownCleaner.body.error.code).to.equal('CLEANER_NOT_FOUND');
+    const filtered = await request(app).get(`${path}&cleanerId=${cleanerId}`).set('Authorization', `Bearer ${token(managerId, 'manager')}`);
+    expect(filtered.status).to.equal(200);
+    expect(filtered.headers['x-export-id']).to.be.a('string');
     const response = await request(app).get(path).set('Authorization', `Bearer ${token(managerId, 'manager')}`);
     expect(response.status).to.equal(200); expect(response.headers['content-type']).to.include('text/csv');
     const exportId = response.headers['x-export-id'] as string;

@@ -43,6 +43,9 @@ export function calculateHours(events: EventRow[]): HoursRow[] {
 export class HoursService {
   constructor(private readonly db: Knex) {}
   async rows(from: string, to: string, cleanerId?: string): Promise<{ rows: HoursRow[]; inputHash: string }> {
+    if (cleanerId && !(await this.db('users').where({ id: cleanerId }).first())) {
+      throw new AppError(404, 'CLEANER_NOT_FOUND', 'Cleaner was not found.');
+    }
     const start = new Date(`${from}T00:00:00.000Z`);
     const exclusiveEnd = new Date(new Date(`${to}T00:00:00.000Z`).getTime() + 86_400_000);
     const query = this.db('attendance_events as e').leftJoin('attendance_reviews as r', 'r.attendance_event_id', 'e.id').leftJoin('attendance_hour_corrections as c', 'c.attendance_event_id', 'e.id')

@@ -34,3 +34,8 @@
 - Local calculation tests cover overnight intervals, missing checkout, unresolved review, overlap, corrections, deterministic repeat and whole-minute floor. Real DB integration covers migration, authenticated export and audit, correction/audit and original-event preservation. MySQL 8.4 CI passed. The complete M07 manual Postman fixture flow remains open.
 - Test reset was restricted to the guarded test database. No production database or external provider was touched. Migration 007 is versioned and append-only; rollback would destroy M07 history and requires a backup and reviewed forward fix after deployment.
 - M06 provider/policy verification and B-003/B-004 business decisions remain blocked. Production M07 routes are disabled; therefore no live payroll export is authorized.
+
+## 12 December 2026 manual export follow-up
+
+- A manual Postman request with a syntactically valid but nonexistent `cleanerId` returned 500. The development database rejected the export ledger's cleaner foreign key. The service now checks that the filter refers to an existing user and returns `404 CLEANER_NOT_FOUND` before any export record is inserted.
+- The regression case checks `404` for an unknown ID and `200` for a valid cleaner filter. After the fix: `npm run lint` exit 0, `npm run typecheck` exit 0, `npm run test:integration` exit 0 with 49 pass/0 fail/0 skip, Postman collection lint exit 0, and local OpenAPI lint exit 0. MySQL 8.4 CI for this follow-up commit is pending; run 48539794538 covered the prior M07 commit only.
