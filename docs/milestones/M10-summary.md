@@ -33,10 +33,10 @@
 
 ## Decisions, deviations and remaining risks
 
-- D-015 now records client approval for manager status counts only and owner-only in-app weekly summaries and monthly PDF downloads. B-009 still requires exact export columns, PDF template and retention. The external notification provider is deliberately undecided and delivery remains disabled.
+- D-015 records client approval for manager status counts only, owner-only in-app weekly summaries/monthly PDFs, the current PDF fields and booking-export columns, and eight-month retention for both generated PDFs and weekly summaries. Retention enforcement is a pending M11 lifecycle task; production M10 routes remain disabled. The external notification provider is deliberately undecided and delivery remains disabled.
 - Delivery retries require adapter-level idempotency keyed by outbox ID; a crash after provider acceptance can produce another attempt. No external adapter has been chosen or tested. Monthly PDF is generated on explicit owner request; automatic monthly scheduling requires a template/recipient decision.
-- GitHub Actions run 49028133993 passed lint, typecheck, build, unit, API, fresh migration, integration and Postman smoke on MySQL 8.4. No external provider evidence exists. Production M10 behavior remains disabled.
-- M10 commit `9cbdbc0` was pushed to the feature branch using selective staging to exclude pre-existing unrelated user edits. The remaining working-tree edits were preserved.
+- GitHub Actions runs 49028133993 and 49028987238 passed lint, typecheck, build, unit, API, fresh migration, integration and Postman smoke on MySQL 8.4. No external provider evidence exists. Production M10 behavior remains disabled.
+- M10 commits `9cbdbc0` and `736da0d` were pushed to the feature branch using selective staging to exclude pre-existing unrelated user edits. The remaining working-tree edits were preserved.
 - The existing M01–M04 Postman smoke passed on a clean guarded test database (21 requests, 40 assertions). The M10 folder passed separately using temporary test-only signed role tokens (8 requests, 12 assertions). This is local fixture automation, not client manual testing. An earlier M04 run against a stale development database failed during booking setup.
 
 ## Next milestone prompt

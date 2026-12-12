@@ -24,6 +24,7 @@
 | `npm audit --omit=dev --json` | 0 | 0 production dependency advisories | npm advisory service |
 | `npm audit --json` | 1 | 11 moderate, 1 critical in development dependency tree (`cross-spawn` critical) | npm advisory service |
 | `gh run watch 49028133993 --exit-status` | 0 | `backend-ci` verify job passed lint, typecheck, build, unit, API, fresh migration, integration and Postman smoke | Ubuntu + MySQL 8.4 |
+| `gh run watch 49028987238 --exit-status` | 0 | Current M10 code head: same verify job passed, including the weekly-summary endpoint integration test | Ubuntu + MySQL 8.4 |
 | External notification provider | Blocked | Client chose to keep provider undecided and production delivery disabled | External |
 
 ## Failures fixed and blocked checks
@@ -32,8 +33,8 @@
 - The first isolated M10 run needed a booking fixture; the final test creates its own labelled booking. Outbox retry tests also selected the intended event explicitly and processed enough rows to cover shared test fixtures.
 - OpenAPI lint initially found an unquoted comma-separated YAML description; corrected, then lint passed.
 - Local API port 3001 was occupied; the Postman smoke server ran on 3004. An initial run against a stale development database failed in M04 fixture setup. After `npm run db:test:reset` (guarded test database) and a test-mode server start, M01–M04 smoke passed with 21 requests and 40 assertions. A separate temporary test-only token harness ran the M10 folder with 8 requests and 12 assertions; the harness and token file were removed. No client manual result is claimed.
-- Manager status-count fields and owner-only in-app report access were approved on 12 December 2026. Provider selection, PDF template/export/retention policy and the M09 prerequisite remain blocked. An escalated advisory lookup confirmed 0 production advisories and 12 development-tree advisories, including critical `cross-spawn`; dependency review and remediation belong to the M11 release hardening gate.
-- M10 commit `9cbdbc0` was pushed with selective staging, excluding pre-existing unrelated edits. MySQL 8.4 CI run 49028133993 passed.
+- Manager status-count fields, owner-only in-app report access, current PDF fields and export columns, and eight-month retention were approved on 12 December 2026. Retention enforcement, external provider selection and the M09 prerequisite remain blocked. An escalated advisory lookup confirmed 0 production advisories and 12 development-tree advisories, including critical `cross-spawn`; dependency review and remediation belong to the M11 release hardening gate.
+- M10 commits `9cbdbc0` and `736da0d` were pushed with selective staging, excluding pre-existing unrelated edits. MySQL 8.4 CI runs 49028133993 and 49028987238 passed.
 
 ## Fixtures, migrations and limits
 
