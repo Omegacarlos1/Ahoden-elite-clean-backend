@@ -202,9 +202,11 @@ Next prompt: return the complete prompt from docs/prompts/M07.md.
 
 ## M07 Working hours reviews and payroll exports
 
+Client acceptance: the user approved M07 on 12 December 2026. This accepts the milestone handoff; it does not approve production attendance/export policy, production activation, deployment, or starting M08. No complete manual Postman request log or counts were supplied. Technical status remains IMPLEMENTED WITH BLOCKED VERIFICATION because prerequisite and policy gates remain open.
+
 Effort: 3–5 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.4.
 
-M07 local MariaDB checks and MySQL 8.4 GitHub Actions run 48539794538 passed. M06 provider verification and client hours/export policy approval remain blocked. Production M07 routes remain disabled.
+M07 local MariaDB checks and MySQL 8.4 GitHub Actions runs 48539794538 and 48951816949 passed. M06 provider verification and client hours/export production policy approval remain blocked. Production M07 routes remain disabled.
 
 Deliverables: Calculate hours from valid approved attendance pairs, exclude overlapping intervals and unresolved anomalies, and retain calculation provenance. Implement manager review and CSV/XLSX export with date/cleaner filters and explicit business timezone. No salary transfers, statutory deductions or invented wage rules. Track export actor, filters and generation time.
 

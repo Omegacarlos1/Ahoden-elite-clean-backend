@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. PRD §4.4 implementation is production disabled. M06 is a blocked prerequisite because private storage/provider and policy verification remain pending. M05 is also technically blocked. MySQL 8.4 CI run 48539794538 passed for the M07 commit.
+- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**; client-approved on 12 December 2026. Approval accepts the milestone handoff, not production policy or launch. PRD §4.4 implementation is production disabled. M06 is a blocked prerequisite because private storage/provider and policy verification remain pending. M05 is also technically blocked. MySQL 8.4 CI runs 48539794538 and 48951816949 passed for M07 and its export fix.
 - Branch: `feature/B07-working-hours-reviews-payroll-exports`. Existing unrelated working-tree edits were preserved.
 - No salary transfers, wages, tax, statutory deduction, or customer notification was added.
 
