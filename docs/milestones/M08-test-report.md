@@ -2,7 +2,7 @@
 
 ## Status and environment
 
-- **IMPLEMENTED WITH BLOCKED VERIFICATION**; 12 December 2026, Africa/Lagos. Local Windows PowerShell, guarded XAMPP MariaDB test database. MySQL 8.4 M08 CI run unavailable; prior M07 MySQL 8.4 run 48951816949 does not cover M08.
+- **IMPLEMENTED WITH BLOCKED VERIFICATION**; 12 December 2026, Africa/Lagos. Local Windows PowerShell, guarded XAMPP MariaDB test database. GitHub Actions run 48956795138 verified the committed M08 branch on MySQL 8.4.
 
 ## Verification
 
@@ -19,13 +19,14 @@
 | `postman spec lint openapi/openapi.yaml` | 0 | No local issues; remote governance fetch unavailable | Local CLI |
 | `npm run test:postman -- --env-var baseUrl=http://127.0.0.1:3004 --no-report-events` | 0 | Existing M01–M04 smoke folder passed; final counts not captured from truncated output | Local API + MariaDB |
 | M08 Postman manual folder | Not run | Requires local completed-job fixture and role tokens; samples only | Manual |
+| `gh run watch 48956795138 --exit-status` | 0 | `backend-ci` verify job passed: lint, typecheck, build, unit, API, nine migrations, integration and existing Postman smoke | Ubuntu + MySQL 8.4 |
 
 ## Failures fixed and blocked checks
 
 - Initial typecheck found an unused service property and a typed Knex `where` overload; fixed. Initial lint found unsafe `any` in a test; fixed. OpenAPI lint found three unquoted descriptions containing commas; fixed. A later integration build found an alert-row type cast; fixed. The final integration rerun passed 52 cases.
-- M07 prerequisite verification remains blocked by M06 provider/policy gates. MySQL 8.4 CI, approved re-clean policy, external notification delivery and full manual Postman flow are still blocked or unavailable. No production activation or customer messaging occurred.
+- M07 prerequisite verification remains blocked by M06 provider/policy gates. MySQL 8.4 CI passed, while approved re-clean policy, external notification delivery and full manual Postman flow are still blocked or unavailable. No production activation or customer messaging occurred.
 
 ## Fixtures, migrations and limits
 
 - SQL integration covers invalid score, foreign job, incomplete job, duplicate rating, original text preservation, manager resolution/audit, forbidden API mutation, DB trigger mutation rejection, owner alert visibility, simulated failure visibility, and exact local deadline boundaries. Failed notification delivery is simulated by setting a local test row to `failed`; no provider adapter was exercised.
-- Test reset is guarded and limited to the named test database. Migrations 008–009 are versioned; review backup and forward-fix strategy before deployment. MariaDB success is not MySQL 8.4 proof.
+- Test reset is guarded and limited to the named test database. Migrations 008–009 are versioned; review backup and forward-fix strategy before deployment. MySQL 8.4 CI passed separately from the local MariaDB run.

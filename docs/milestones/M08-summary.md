@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. PRD §4.5. M07 remains a blocked technical prerequisite because its M06 provider and production policy gates remain open. Local M08 checks passed; production-equivalent MySQL 8.4 and external alert delivery were not verified.
+- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. PRD §4.5. M07 remains a blocked technical prerequisite because its M06 provider and production policy gates remain open. Local M08 checks and production-equivalent MySQL 8.4 GitHub Actions run 48956795138 passed; external alert delivery was not verified.
 - Branch: `feature/B08-ratings-complaints-reclean-workflows`. Unrelated pre-existing changes in README, decisions, package, connection, server, scripts and tests were preserved.
 
 ## Acceptance evidence
@@ -31,7 +31,7 @@
 ## Decisions, deviations, and remaining risks
 
 - D-013 is a **nonproduction** 24-hour inclusive deadline from the server completion instant. B-001/B-007 require approved eligibility, exclusions, precise timing, multiplicity and escalation. B-005 requires messaging channel/provider selection. No customer notification was sent.
-- Queue status permits delivery-failure visibility, but there is no configured delivery adapter or retry worker. This prevents a claim that external notifications work. MySQL 8.4 CI is not yet evidenced for M08.
+- Queue status permits delivery-failure visibility, but there is no configured delivery adapter or retry worker. This prevents a claim that external notifications work. MySQL 8.4 CI run 48956795138 passed the committed M08 branch.
 
 ## Next milestone prompt
 
