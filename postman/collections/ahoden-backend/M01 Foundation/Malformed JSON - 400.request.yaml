@@ -1,0 +1,16 @@
+$kind: http-request
+description: "Negative case; role: none; deliberately malformed body; expected 400."
+url: "{{baseUrl}}/api/v1/not-yet-implemented"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"broken":'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 400', () => pm.response.to.have.status(400));
+      pm.test('safe malformed JSON error', () => pm.expect(pm.response.json().error).to.eql({code: 'MALFORMED_JSON', message: 'Request body contains malformed JSON.'}));
+    language: text/javascript
+order: 4000

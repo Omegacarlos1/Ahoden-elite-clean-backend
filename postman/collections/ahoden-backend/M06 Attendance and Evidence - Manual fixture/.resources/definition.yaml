@@ -1,0 +1,3 @@
+$kind: collection
+description: Requires a paid assigned job, manager-set development geofence, owner checklist version, customer consent and private local photo content. These are manual samples; do not include in automated smoke until an isolated fixture runner exists.
+order: 9000

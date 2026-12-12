@@ -1,0 +1,13 @@
+$kind: http-request
+description: "M06 manual fixture; role: otherCustomer; expected 404. Use labelled nonproduction paid, assigned jobs and locally issued role tokens."
+url: "{{baseUrl}}/api/v1/photos/{{photoId}}/download-grants"
+method: POST
+headers:
+  Authorization: Bearer {{otherCustomerToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 404', () => pm.response.to.have.status(404));
+      pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));
+    language: text/javascript
+order: 17000

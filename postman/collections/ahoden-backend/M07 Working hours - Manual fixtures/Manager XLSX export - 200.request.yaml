@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/payroll/hours/export?from={{from}}&to={{to}}&format=xlsx"
+method: GET
+headers:
+  Authorization: Bearer {{managerToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('XLSX status 200', () => pm.response.to.have.status(200));
+      pm.test('XLSX content type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml.sheet'));
+    language: text/javascript
+order: 3000

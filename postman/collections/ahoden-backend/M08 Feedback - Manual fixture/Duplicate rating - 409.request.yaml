@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/jobs/{{jobId}}/ratings"
+method: POST
+headers:
+  Authorization: Bearer {{customerToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"score":2,"comment":"Please review the kitchen clean."}'
+scripts:
+  - type: afterResponse
+    code: pm.test('duplicate rejected', () => pm.response.to.have.status(409));
+    language: text/javascript
+order: 2000

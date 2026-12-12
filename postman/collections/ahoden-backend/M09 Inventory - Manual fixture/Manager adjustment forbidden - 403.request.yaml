@@ -1,0 +1,16 @@
+$kind: http-request
+url: '{{baseUrl}}/api/v1/inventory/adjustments'
+method: POST
+headers:
+  Authorization: 'Bearer {{managerToken}}'
+  Content-Type: application/json
+  Idempotency-Key: 'm09-forbidden-local'
+body:
+  type: json
+  content: |
+    {"itemId":"{{itemId}}","quantity":"1.00","unit":"litre","direction":"increase","reason":"Count correction"}
+scripts:
+  - type: afterResponse
+    code: "pm.test('manager cannot adjust stock', () => pm.response.to.have.status(403));"
+    language: text/javascript
+order: 4000

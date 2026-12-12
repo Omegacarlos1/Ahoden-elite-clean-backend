@@ -20,7 +20,202 @@ tags:
   - name: Payments
   - name: Financial approvals
   - name: Feedback
+  - name: Inventory
+  - name: Equipment
 paths:
+  /api/v1/inventory/items:
+    post:
+      tags: [Inventory]
+      summary: Create a supply item (manager or owner)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, unit, lowStockThreshold]
+              properties:
+                name: { type: string }
+                unit: { type: string, enum: [litre, kilogram, piece] }
+                lowStockThreshold: { type: string, example: '0.500' }
+                unusualUseThreshold: { type: string, example: '1.000' }
+      responses:
+        '201': { description: Item created }
+        '403': { description: Forbidden }
+        '503': { description: Production policy disabled }
+  /api/v1/inventory/items/{itemId}/balance:
+    get:
+      tags: [Inventory]
+      summary: Get ledger-derived balance (manager or owner)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: itemId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Exact decimal balance and unit }
+        '404': { description: Item not found }
+  /api/v1/inventory/receipts:
+    post:
+      tags: [Inventory]
+      summary: Record a supply receipt (manager or owner)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: Idempotency-Key, in: header, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StockInput' }
+      responses:
+        '201': { description: Receipt posted }
+        '200': { description: Same key and body replayed }
+        '400': { description: Invalid quantity or unit }
+        '409': { description: Key conflict }
+  /api/v1/jobs/{jobId}/supply-usage:
+    post:
+      tags: [Inventory]
+      summary: Record supply use on an assigned active job (cleaner)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [itemId, quantity, unit]
+              properties:
+                itemId: { type: string, format: uuid }
+                quantity: { type: string, example: '0.50' }
+                unit: { type: string, enum: [litre, kilogram, piece] }
+      responses:
+        '201': { description: Use posted }
+        '200': { description: Same key and body replayed }
+        '400': { description: Invalid quantity or unit }
+        '403': { description: Forbidden role }
+        '404': { description: Job not assigned to cleaner }
+        '409': { description: Stock insufficient or job state conflict }
+  /api/v1/inventory/adjustments:
+    post:
+      tags: [Inventory]
+      summary: Add a reasoned stock correction (owner only)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: Idempotency-Key, in: header, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/StockInput' }
+                - type: object
+                  required: [direction]
+                  properties:
+                    direction: { type: string, enum: [increase, decrease] }
+      responses:
+        '201': { description: Correction appended }
+        '403': { description: Owner role required }
+        '409': { description: Insufficient stock }
+  /api/v1/inventory/reversals:
+    post:
+      tags: [Inventory]
+      summary: Reverse one original movement (owner only)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: Idempotency-Key, in: header, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/StockInput' }
+                - type: object
+                  required: [movementId]
+                  properties:
+                    movementId: { type: string, format: uuid }
+      responses:
+        '201': { description: Reversal appended }
+        '403': { description: Owner role required }
+        '409': { description: Duplicate reversal or insufficient stock }
+  /api/v1/inventory/alerts:
+    get:
+      tags: [Inventory]
+      summary: List recent stock alerts (manager or owner)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Alerts including resolved timestamps }
+  /api/v1/inventory/consumption-comparison:
+    get:
+      tags: [Inventory]
+      summary: Compare consumed quantity by service, item, unit and distinct job count
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Grouped comparison }
+  /api/v1/equipment:
+    post:
+      tags: [Equipment]
+      summary: Register equipment (manager or owner)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, assetTag]
+              properties:
+                name: { type: string }
+                assetTag: { type: string }
+      responses:
+        '201': { description: Equipment created }
+        '403': { description: Forbidden }
+  /api/v1/equipment/{equipmentId}/assignments:
+    post:
+      tags: [Equipment]
+      summary: Assign equipment to one active cleaner (manager or owner)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: equipmentId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cleanerUserId]
+              properties:
+                cleanerUserId: { type: string, format: uuid }
+                jobId: { type: string, format: uuid }
+      responses:
+        '201': { description: Assignment created }
+        '409': { description: Equipment already assigned }
+  /api/v1/equipment/{equipmentId}/return:
+    post:
+      tags: [Equipment]
+      summary: Close an active equipment assignment (manager or owner)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: equipmentId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Assignment closed }
+        '409': { description: No active assignment }
+  /api/v1/equipment/{equipmentId}/issue-reports:
+    post:
+      tags: [Equipment]
+      summary: Report damage or missing equipment assigned to cleaner
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: equipmentId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, description]
+              properties:
+                type: { type: string, enum: [damaged, missing] }
+                description: { type: string }
+      responses:
+        '201': { description: Issue recorded }
+        '404': { description: Equipment not assigned to cleaner }
   /api/v1/jobs/{jobId}/ratings:
     post:
       tags: [Feedback]
@@ -1163,6 +1358,14 @@ components:
       description: Caller-generated key. Reuse is allowed only with the identical authenticated operation and payload.
       schema: { type: string, minLength: 8, maxLength: 200, pattern: '^[A-Za-z0-9._:-]+$' }
   schemas:
+    StockInput:
+      type: object
+      required: [itemId, quantity, unit, reason]
+      properties:
+        itemId: { type: string, format: uuid }
+        quantity: { type: string, example: '1.000' }
+        unit: { type: string, enum: [litre, kilogram, piece] }
+        reason: { type: string, minLength: 3, maxLength: 255 }
     FinancialRequestInput:
       type: object
       additionalProperties: false

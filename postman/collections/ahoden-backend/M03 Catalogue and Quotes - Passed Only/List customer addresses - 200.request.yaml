@@ -1,0 +1,13 @@
+$kind: http-request
+description: List the logged-in customer's own addresses; expected 200.
+url: "{{baseUrl}}/api/v1/addresses"
+method: GET
+headers:
+  Authorization: Bearer {{m02AccessToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      pm.test('created address is returned', () => { const ids = pm.response.json().data.map((address) => address.id); pm.expect(ids).to.include(pm.collectionVariables.get('m03AddressId')); });
+    language: text/javascript
+order: 3000

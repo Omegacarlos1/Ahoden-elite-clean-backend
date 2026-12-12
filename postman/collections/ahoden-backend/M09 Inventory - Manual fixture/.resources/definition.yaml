@@ -1,0 +1,3 @@
+$kind: collection
+name: M09 Inventory - Manual fixture
+description: Requires local active owner, manager and cleaner tokens, an assigned started job, and equipment assigned to the cleaner. Production routes are disabled.

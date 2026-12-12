@@ -1,0 +1,13 @@
+$kind: http-request
+description: Read the logged-in customer's immutable quote; expected 200.
+url: "{{baseUrl}}/api/v1/quotes/{{m03QuoteId}}"
+method: GET
+headers:
+  Authorization: Bearer {{m02AccessToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      pm.test('same quote is returned', () => { const quote = pm.response.json().data; pm.expect(quote.id).to.eql(pm.collectionVariables.get('m03QuoteId')); pm.expect(quote.totalMinor).to.eql(55000); pm.expect(quote.bookable).to.eql(true); });
+    language: text/javascript
+order: 5000

@@ -1,0 +1,18 @@
+$kind: http-request
+description: Create an immutable server-calculated GHS quote; expected 201.
+url: "{{baseUrl}}/api/v1/quotes"
+method: POST
+headers:
+  Authorization: Bearer {{m02AccessToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"serviceId":"{{m03ServiceId}}","addressId":"{{m03AddressId}}","startsAt":"{{m03StartsAt}}","inputs":{"bedrooms":2}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      pm.test('amount and tax are server calculated', () => { const quote = pm.response.json().data; pm.expect(quote.currency).to.eql('GHS'); pm.expect(quote.subtotalMinor).to.eql(55000); pm.expect(quote.tax).to.eql({basisPoints: 0, amountMinor: 0}); pm.expect(quote.totalMinor).to.eql(55000); pm.expect(quote.bookable).to.eql(true); });
+      pm.collectionVariables.set('m03QuoteId', pm.response.json().data.id);
+    language: text/javascript
+order: 4000

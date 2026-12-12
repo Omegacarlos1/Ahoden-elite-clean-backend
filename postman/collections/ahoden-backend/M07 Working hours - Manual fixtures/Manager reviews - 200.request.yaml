@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/attendance/reviews?from={{from}}&to={{to}}&cleanerId={{cleanerId}}"
+method: GET
+headers:
+  Authorization: Bearer {{managerToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('review status 200', () => pm.response.to.have.status(200));
+      pm.test('business timezone and rows', () => { const body = pm.response.json(); pm.expect(body.meta.timezone).to.eql('Africa/Accra'); pm.expect(body.data).to.be.an('array'); });
+    language: text/javascript
+order: 1000

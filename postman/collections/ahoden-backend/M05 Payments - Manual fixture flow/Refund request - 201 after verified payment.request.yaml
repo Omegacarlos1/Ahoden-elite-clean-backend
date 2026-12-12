@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/payments/{{m05PaymentId}}/refund-requests"
+method: POST
+headers:
+  Authorization: Bearer {{m05ManagerAccessToken}}
+  Idempotency-Key: m05-manual-refund-001
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"amountMinor":10000,"reason":"Approved cancellation"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status 201', () => pm.response.to.have.status(201));
+      pm.test('approval pending', () => { const d=pm.response.json().data; pm.expect(d.state).to.eql('requested'); pm.environment.set('m05FinancialRequestId', d.id); });
+    language: text/javascript
+order: 3000

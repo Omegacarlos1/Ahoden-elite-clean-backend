@@ -1,0 +1,16 @@
+$kind: http-request
+description: Manual M06 fixture; role cleaner; expected 201.
+url: "{{baseUrl}}/api/v1/jobs/{{jobId}}/photos/{{photoId}}/content"
+method: PUT
+headers:
+  Authorization: Bearer {{cleanerToken}}
+  Content-Type: image/jpeg
+body:
+  type: file
+  content:
+    src: tests/fixtures/m06-test-photo.jpg
+scripts:
+  - type: afterResponse
+    code: pm.test('status is 201', () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 13000

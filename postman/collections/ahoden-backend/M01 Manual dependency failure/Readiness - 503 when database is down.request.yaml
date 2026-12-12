@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/ready"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 503', () => pm.response.to.have.status(503));
+      pm.test('database details are concealed', () => { const json = pm.response.json(); pm.expect(json.error.code).to.eql('DATABASE_UNAVAILABLE'); pm.expect(JSON.stringify(json)).not.to.include('mysql://'); });
+    language: text/javascript
+order: 1000

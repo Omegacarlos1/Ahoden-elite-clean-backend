@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/bookings"
+method: POST
+headers:
+  Authorization: Bearer {{m02AccessToken}}
+  Idempotency-Key: "{{m04BookingKey}}"
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"quoteId":"{{m03QuoteId}}"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      pm.test('same booking is replayed', () => { pm.expect(pm.response.headers.get('Idempotency-Replayed')).to.eql('true'); pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get('m04BookingId')); });
+    language: text/javascript
+order: 2000

@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/jobs/{{m04JobId}}/assignments"
+method: POST
+headers:
+  Authorization: Bearer {{m02AccessToken}}
+  Idempotency-Key: m04-customer-assignment
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"cleanerIds":["71000000-0000-4000-8000-000000000011"]}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 403', () => pm.response.to.have.status(403));
+      pm.test('manager role is enforced', () => pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'));
+    language: text/javascript
+order: 6000

@@ -253,7 +253,7 @@ Client acceptance: the user approved M08 on 12 December 2026. This accepts the m
 
 ## M09 Inventory equipment and consumption controls
 
-Effort: 4–6 developer days. Status: NOT STARTED. PRD mapping: 4.7.
+Effort: 4–6 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.7.
 
 Deliverables: Create supply items with units, append-only stock movement ledger, usage linked to jobs, equipment assignment and damage/loss reporting. Derive stock balances transactionally and compare consumption by service/job volume. Add configurable low-stock and unusual-use alerts; corrections use reversal/adjustment entries with reason and permissions.
 

@@ -1,0 +1,17 @@
+$kind: http-request
+description: "M06 manual fixture; role: cleaner; expected 409. Use labelled nonproduction paid, assigned jobs and locally issued role tokens."
+url: "{{baseUrl}}/api/v1/jobs/{{jobId}}/attendance/check-in"
+method: POST
+headers:
+  Authorization: Bearer {{cleanerToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"latitude":6.2,"longitude":-0.187,"accuracyMeters":15}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 409', () => pm.response.to.have.status(409));
+      pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));
+    language: text/javascript
+order: 4000

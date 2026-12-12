@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/feedback/{{feedbackId}}"
+method: PATCH
+headers:
+  Authorization: Bearer {{managerToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"message":"Changed"}'
+scripts:
+  - type: afterResponse
+    code: pm.test('update unavailable', () => pm.response.to.have.status(404));
+    language: text/javascript
+order: 8000

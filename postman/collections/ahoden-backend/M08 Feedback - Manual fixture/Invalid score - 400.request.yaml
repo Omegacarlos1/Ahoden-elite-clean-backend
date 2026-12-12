@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/jobs/{{jobId}}/ratings"
+method: POST
+headers:
+  Authorization: Bearer {{customerToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"score":0,"comment":"Invalid score"}'
+scripts:
+  - type: afterResponse
+    code: pm.test('invalid score rejected', () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 3000

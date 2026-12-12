@@ -1,0 +1,16 @@
+$kind: http-request
+url: '{{baseUrl}}/api/v1/jobs/{{jobId}}/supply-usage'
+method: POST
+headers:
+  Authorization: 'Bearer {{cleanerToken}}'
+  Content-Type: application/json
+  Idempotency-Key: '{{m09UsageKey}}'
+body:
+  type: json
+  content: |
+    {"itemId":"{{itemId}}","quantity":"0.50","unit":"litre"}
+scripts:
+  - type: afterResponse
+    code: "pm.test('usage created', () => pm.response.to.have.status(201));"
+    language: text/javascript
+order: 1000
