@@ -731,6 +731,7 @@ export class BookingsService {
       await transaction('jobs').where({ id: job.id }).update({
         job_state: input.state,
         version: job.version + 1,
+        ...(input.state === 'completed' ? { completed_at: this.clock.now() } : {}),
         updated_at: transaction.fn.now()
       });
       if (input.state === 'completed') {

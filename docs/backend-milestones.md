@@ -228,7 +228,7 @@ Next prompt: return the complete prompt from docs/prompts/M08.md.
 
 ## M08 Ratings complaints and reclean workflows
 
-Effort: 3–5 developer days. Status: NOT STARTED. PRD mapping: 4.5.
+Effort: 3–5 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.5.
 
 Deliverables: Implement completed-job ratings, complaints and re-clean requests with customer ownership checks, low-rating alerts and manager responses/resolution notes. Preserve original submissions; staff may add separate audited notes only. Configure approved 24-hour eligibility/timing rules and notifications without hardcoding an unapproved interpretation.
 
@@ -248,6 +248,8 @@ Prerequisite: M07 technically verified, or explicitly record prerequisite blocke
 Deliver: Implement completed-job ratings, complaints and re-clean requests with customer ownership checks, low-rating alerts and manager responses/resolution notes. Preserve original submissions; staff may add separate audited notes only. Configure approved 24-hour eligibility/timing rules and notifications without hardcoding an unapproved interpretation.
 Acceptance and tests: Test duplicate rating submission, invalid score, another customer job, noncompleted job and re-clean deadline boundaries. Manager update/delete of original feedback is forbidden. Resolution retains original text. Owner sees every low rating/complaint. Alerts are durably queued with duplicate suppression and failure visibility.
 Next prompt: return the complete prompt from docs/prompts/M09.md.
+
+Client acceptance: the user approved M08 on 12 December 2026. This accepts the milestone handoff; it does not approve production re-clean eligibility, notification delivery, production activation, deployment, or starting M09. No complete M08 manual Postman request log or counts were supplied. Technical status remains IMPLEMENTED WITH BLOCKED VERIFICATION because the M07 prerequisite and business/provider gates remain open.
 
 ## M09 Inventory equipment and consumption controls
 
