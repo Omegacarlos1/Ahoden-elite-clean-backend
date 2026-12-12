@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. PRD §4.5. M07 remains a blocked technical prerequisite because its M06 provider and production policy gates remain open. Local M08 checks and production-equivalent MySQL 8.4 GitHub Actions run 48956795138 passed; external alert delivery was not verified.
+- Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**; client-approved on 12 December 2026. Approval accepts the milestone handoff, not production policy or launch. PRD §4.5. M07 remains a blocked technical prerequisite because its M06 provider and production policy gates remain open. Local M08 checks and production-equivalent MySQL 8.4 GitHub Actions run 48956795138 passed; external alert delivery was not verified.
 - Branch: `feature/B08-ratings-complaints-reclean-workflows`. Unrelated pre-existing changes in README, decisions, package, connection, server, scripts and tests were preserved.
 
 ## Acceptance evidence

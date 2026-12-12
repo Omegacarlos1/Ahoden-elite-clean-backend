@@ -2,7 +2,7 @@
 
 ## Status and environment
 
-- **IMPLEMENTED WITH BLOCKED VERIFICATION**; 12 December 2026, Africa/Lagos. Local Windows PowerShell, guarded XAMPP MariaDB test database. GitHub Actions run 48956795138 verified the committed M08 branch on MySQL 8.4.
+- **IMPLEMENTED WITH BLOCKED VERIFICATION**; client-approved on 12 December 2026, Africa/Lagos. Local Windows PowerShell, guarded XAMPP MariaDB test database. GitHub Actions run 48956795138 verified the committed M08 branch on MySQL 8.4.
 
 ## Verification
 
@@ -25,6 +25,7 @@
 
 - Initial typecheck found an unused service property and a typed Knex `where` overload; fixed. Initial lint found unsafe `any` in a test; fixed. OpenAPI lint found three unquoted descriptions containing commas; fixed. A later integration build found an alert-row type cast; fixed. The final integration rerun passed 52 cases.
 - M07 prerequisite verification remains blocked by M06 provider/policy gates. MySQL 8.4 CI passed, while approved re-clean policy, external notification delivery and full manual Postman flow are still blocked or unavailable. No production activation or customer messaging occurred.
+- The user reported M08 approval without a complete manual Postman request-by-request result log. A local development job completion and a customer `GET /jobs/:jobId` returning expected `403` were observed during troubleshooting; these are not counted as the M08 manual test folder.
 
 ## Fixtures, migrations and limits
 
