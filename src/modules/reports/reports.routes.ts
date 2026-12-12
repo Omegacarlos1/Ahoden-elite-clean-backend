@@ -22,5 +22,12 @@ export function createReportsRouter(db: Knex, environment: Environment): Router 
   router.get('/owner/reports/:id', wrap(async (req, res) => { const actor = await auth.requireOwner(req); const id = z.string().uuid().parse(req.params.id); const row: unknown = await db('report_requests').select('id', 'status', 'created_at', 'completed_at').where('id', id).andWhere('owner_user_id', actor.id).first(); if (!row) throw new AppError(404, 'NOT_FOUND', 'Report was not found.'); res.json({ data: row }); }));
   router.get('/owner/reports/:id/document', wrap(async (req, res) => { const actor = await auth.requireOwner(req); const id = z.string().uuid().parse(req.params.id); const row = await db<{ status: string; document_bytes: Buffer | null }>('report_requests').select('status', 'document_bytes').where('id', id).andWhere('owner_user_id', actor.id).first(); if (!row || row.status !== 'completed' || !row.document_bytes) throw new AppError(404, 'NOT_FOUND', 'Report was not found.'); res.type('pdf').set('Cache-Control', 'private, no-store').send(row.document_bytes); }));
   router.get('/owner/outbox', wrap(async (req, res) => { await auth.requireOwner(req); const p = parsePagination(req.query); const rows = await db('delivery_outbox').select('id', 'event_type', 'status', 'attempts', 'next_attempt_at', 'last_error_code').orderBy('created_at', 'desc').limit(p.pageSize).offset(p.offset); res.json({ data: rows, meta: { page: p.page, pageSize: p.pageSize } }); }));
+  router.get('/owner/weekly-summaries', wrap(async (req, res) => {
+    const actor = await auth.requireOwner(req); const p = parsePagination(req.query);
+    const rows = await db<{ id: string; payload_json: string; created_at: Date }>('delivery_outbox')
+      .select('id', 'payload_json', 'created_at').where('event_type', 'weekly.summary').andWhere('recipient_user_id', actor.id)
+      .orderBy('created_at', 'desc').limit(p.pageSize).offset(p.offset);
+    res.json({ data: rows.map((row) => ({ id: row.id, createdAt: row.created_at, ...JSON.parse(row.payload_json) as Record<string, unknown> })), meta: { page: p.page, pageSize: p.pageSize } });
+  }));
   return router;
 }

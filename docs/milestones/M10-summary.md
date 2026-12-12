@@ -33,11 +33,11 @@
 
 ## Decisions, deviations and remaining risks
 
-- D-015 records local report and delivery semantics. B-009 and prior B-004/B-005 require exact manager fields, export columns, template/retention, recipient list, notification channel/provider and budget.
+- D-015 now records client approval for manager status counts only and owner-only in-app weekly summaries and monthly PDF downloads. B-009 still requires exact export columns, PDF template and retention. The external notification provider is deliberately undecided and delivery remains disabled.
 - Delivery retries require adapter-level idempotency keyed by outbox ID; a crash after provider acceptance can produce another attempt. No external adapter has been chosen or tested. Monthly PDF is generated on explicit owner request; automatic monthly scheduling requires a template/recipient decision.
-- No production-equivalent MySQL 8.4 run or external provider evidence exists for M10 yet. Production M10 behavior remains disabled.
-- M10 changes were selectively staged to exclude pre-existing unrelated user edits in shared files. The remaining working-tree edits were preserved.
-- Postman M10 folder is a manual local fixture requiring owner MFA and manager/cleaner tokens. It was not run. The existing M01–M04 smoke passed on a clean guarded test database (21 requests, 40 assertions); an earlier run against a stale development database failed during M04 fixture setup.
+- GitHub Actions run 49028133993 passed lint, typecheck, build, unit, API, fresh migration, integration and Postman smoke on MySQL 8.4. No external provider evidence exists. Production M10 behavior remains disabled.
+- M10 commit `9cbdbc0` was pushed to the feature branch using selective staging to exclude pre-existing unrelated user edits. The remaining working-tree edits were preserved.
+- The existing M01–M04 Postman smoke passed on a clean guarded test database (21 requests, 40 assertions). The M10 folder passed separately using temporary test-only signed role tokens (8 requests, 12 assertions). This is local fixture automation, not client manual testing. An earlier M04 run against a stale development database failed during booking setup.
 
 ## Next milestone prompt
 

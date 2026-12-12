@@ -107,6 +107,17 @@ paths:
       responses:
         '200': { description: Delivery status rows }
         '403': { description: Owner role required }
+  /api/v1/owner/weekly-summaries:
+    get:
+      tags: [Reports]
+      summary: Owner in-app weekly summaries from the durable outbox
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: Owner weekly summary pages }
+        '403': { description: Owner role required }
   /api/v1/inventory/items:
     post:
       tags: [Inventory]

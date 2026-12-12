@@ -69,6 +69,10 @@ describe('M10 reports, outbox and realtime', () => {
     const worker = new ReportsOutboxWorker(db, { async deliver(input) { if (input.recipientUserId === owner && input.event === 'weekly.summary') { calls++; if (calls === 1) throw new Error('offline'); } } });
     expect(await worker.queueWeeklySummary(new Date('2026-12-07T12:00:00Z'))).to.be.greaterThan(0);
     expect(await worker.queueWeeklySummary(new Date('2026-12-07T12:00:00Z'))).to.equal(0);
+    const app = createApp({ environment: env, logger: createLogger('silent'), databaseProbe: createDatabaseProbe(db), apiRouter: createReportsRouter(db, env) });
+    const weekly = await request(app).get('/api/v1/owner/weekly-summaries').set('Authorization', `Bearer ${token(owner, 'owner')}`);
+    expect(weekly.status).to.equal(200); expect(weekly.body.data[0].summary).to.have.property('netRevenueMinor');
+    expect((await request(app).get('/api/v1/owner/weekly-summaries').set('Authorization', `Bearer ${token(manager, 'manager')}`)).status).to.equal(403);
     await worker.processOutbox(1000);
     const pending = await db('delivery_outbox').where({ recipient_user_id: owner, event_type: 'weekly.summary' }).first();
     expect(pending.status).to.equal('pending'); expect(pending.attempts as number).to.equal(1);

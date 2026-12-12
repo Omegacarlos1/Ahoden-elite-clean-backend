@@ -19,19 +19,21 @@
 | `postman environment lint postman/Ahoden_Local.environment.json --fail-severity warning` | 0 | 1 scanned, 0 issues | Local CLI |
 | `postman spec lint openapi/openapi.yaml` | 0 after fix | No local issues; remote governance unavailable | Local CLI |
 | `npm run test:postman -- --env-var baseUrl=http://127.0.0.1:3004 --no-report-events` | 0 after guarded reset | 21 requests, 40 assertions, 0 failures; M01–M04 folders; M10 manual folder excluded | Local test API + MariaDB |
-| M10 Postman manual folder | Not run | Requires local owner MFA/manager/cleaner tokens and selected period | Manual |
+| `node .m10-postman-local.mjs` (temporary fixture harness, then removed) | 0 | M10 folder: 8 requests, 12 assertions, 0 failures; temporary test-only signed role tokens | Local test API + MariaDB |
+| M10 client manual Postman run | Not supplied | No client request-by-request result log | Manual |
 | `npm audit --omit=dev --json` | 0 | 0 production dependency advisories | npm advisory service |
 | `npm audit --json` | 1 | 11 moderate, 1 critical in development dependency tree (`cross-spawn` critical) | npm advisory service |
-| MySQL 8.4 CI and external notification provider | Blocked | No M10 run/approved provider | External |
+| `gh run watch 49028133993 --exit-status` | 0 | `backend-ci` verify job passed lint, typecheck, build, unit, API, fresh migration, integration and Postman smoke | Ubuntu + MySQL 8.4 |
+| External notification provider | Blocked | Client chose to keep provider undecided and production delivery disabled | External |
 
 ## Failures fixed and blocked checks
 
 - The first full integration run had 56 pass and 1 fail: a second partial refund shared an outbox key with an earlier refund on the same payment attempt. The key now uses the immutable payment history ID. The final cumulative run passed 61/61.
 - The first isolated M10 run needed a booking fixture; the final test creates its own labelled booking. Outbox retry tests also selected the intended event explicitly and processed enough rows to cover shared test fixtures.
 - OpenAPI lint initially found an unquoted comma-separated YAML description; corrected, then lint passed.
-- Local API port 3001 was occupied; the Postman smoke server ran on 3004. An initial run against a stale development database failed in M04 fixture setup. After `npm run db:test:reset` (guarded test database) and a test-mode server start, M01–M04 smoke passed with 21 requests and 40 assertions. No M10 Postman manual result is claimed.
-- Provider selection, manager field/template policy, production MySQL and M09 prerequisite remain blocked. An escalated advisory lookup confirmed 0 production advisories and 12 development-tree advisories, including critical `cross-spawn`; the dependency review and remediation belong to the M11 release hardening gate.
-- M10 files were selectively staged, excluding pre-existing unrelated edits. MySQL 8.4 CI evidence is recorded separately after branch push.
+- Local API port 3001 was occupied; the Postman smoke server ran on 3004. An initial run against a stale development database failed in M04 fixture setup. After `npm run db:test:reset` (guarded test database) and a test-mode server start, M01–M04 smoke passed with 21 requests and 40 assertions. A separate temporary test-only token harness ran the M10 folder with 8 requests and 12 assertions; the harness and token file were removed. No client manual result is claimed.
+- Manager status-count fields and owner-only in-app report access were approved on 12 December 2026. Provider selection, PDF template/export/retention policy and the M09 prerequisite remain blocked. An escalated advisory lookup confirmed 0 production advisories and 12 development-tree advisories, including critical `cross-spawn`; dependency review and remediation belong to the M11 release hardening gate.
+- M10 commit `9cbdbc0` was pushed with selective staging, excluding pre-existing unrelated edits. MySQL 8.4 CI run 49028133993 passed.
 
 ## Fixtures, migrations and limits
 
