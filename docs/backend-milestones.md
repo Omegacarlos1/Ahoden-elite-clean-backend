@@ -228,7 +228,7 @@ Next prompt: return the complete prompt from docs/prompts/M08.md.
 
 ## M08 Ratings complaints and reclean workflows
 
-Effort: 3–5 developer days. Status: NOT STARTED. PRD mapping: 4.5.
+Effort: 3–5 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.5.
 
 Deliverables: Implement completed-job ratings, complaints and re-clean requests with customer ownership checks, low-rating alerts and manager responses/resolution notes. Preserve original submissions; staff may add separate audited notes only. Configure approved 24-hour eligibility/timing rules and notifications without hardcoding an unapproved interpretation.
 

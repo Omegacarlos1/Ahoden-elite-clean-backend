@@ -19,7 +19,147 @@ tags:
   - name: Jobs
   - name: Payments
   - name: Financial approvals
+  - name: Feedback
 paths:
+  /api/v1/jobs/{jobId}/ratings:
+    post:
+      tags: [Feedback]
+      operationId: submitRating
+      summary: Submit one rating for an owned completed job
+      description: Customer only. Score 1 to 5; scores 1 and 2 queue one durable alert per active owner. Production route disabled pending policy approval.
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [score, comment]
+              properties:
+                score: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string, minLength: 3, maxLength: 2000 }
+            example: { score: 2, comment: 'Please review the kitchen clean.' }
+      responses:
+        '201': { description: Original rating and submission time. }
+        '400': { description: Invalid score or comment. }
+        '401': { description: Authentication required. }
+        '403': { description: Customer role required. }
+        '404': { description: Job absent or belongs to another customer. }
+        '409': { description: 'Job incomplete, completion time missing or rating already submitted.' }
+        '503': { description: Production policy pending. }
+  /api/v1/jobs/{jobId}/complaints:
+    post:
+      tags: [Feedback]
+      operationId: submitComplaint
+      summary: Submit one complaint for an owned completed job
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [message]
+              properties:
+                message: { type: string, minLength: 3, maxLength: 2000 }
+            example: { message: 'An area needs attention.' }
+      responses:
+        '201': { description: Original complaint; owner alerts queued. }
+        '400': { description: Invalid message. }
+        '401': { description: Authentication required. }
+        '403': { description: Customer role required. }
+        '404': { description: Job absent or concealed. }
+        '409': { description: Job incomplete or complaint already submitted. }
+  /api/v1/jobs/{jobId}/reclean-requests:
+    post:
+      tags: [Feedback]
+      operationId: requestReclean
+      summary: Request one re-clean for an owned completed job
+      description: Development-only inclusive 24-hour window from server-recorded completion; eligibility and exclusions require owner approval before production activation.
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 2000 }
+            example: { reason: 'Kitchen requires another clean.' }
+      responses:
+        '201': { description: Re-clean request recorded and owner alerts queued; fulfillment is subject to review. }
+        '400': { description: Invalid reason. }
+        '401': { description: Authentication required. }
+        '403': { description: Customer role required. }
+        '404': { description: Job absent or concealed. }
+        '409': { description: 'Job incomplete, duplicate or local deadline passed.' }
+  /api/v1/feedback/{feedbackId}:
+    get:
+      tags: [Feedback]
+      operationId: getFeedback
+      summary: Read original feedback and separate notes
+      description: Customers see only their own submissions; managers and owners can read all. No update or delete route exists.
+      parameters:
+        - name: feedbackId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Original submission and append-only notes. }
+        '401': { description: Authentication required. }
+        '404': { description: Feedback absent or concealed. }
+  /api/v1/feedback/{feedbackId}/notes:
+    post:
+      tags: [Feedback]
+      operationId: addFeedbackNote
+      summary: Append an audited manager response or resolution note
+      parameters:
+        - name: feedbackId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind, message]
+              properties:
+                kind: { type: string, enum: [response, resolution] }
+                message: { type: string, minLength: 3, maxLength: 2000 }
+      responses:
+        '201': { description: Audited note appended; original feedback preserved. }
+        '400': { description: Invalid input. }
+        '401': { description: Authentication required. }
+        '403': { description: Manager or owner role required. }
+        '404': { description: Feedback absent. }
+  /api/v1/feedback/alerts:
+    get:
+      tags: [Feedback]
+      operationId: listFeedbackAlerts
+      summary: List durable owner alerts and delivery failure state
+      responses:
+        '200': { description: 'Owner-specific alert queue with status, attempts and last error.' }
+        '401': { description: Authentication required. }
+        '403': { description: Owner role required. }
   /api/v1/bookings/{bookingId}/payment-attempts:
     post:
       tags: [Payments]
