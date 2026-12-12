@@ -1,0 +1,3 @@
+$kind: collection
+description: Manual sample excluded from automated smoke because M04 has no API that can mark payment successful. Supply a manager token, active available cleaner ID, and a paid fixture job produced by a controlled test/M05 flow.
+order: 5000

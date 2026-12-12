@@ -1,0 +1,11 @@
+$kind: http-request
+description: "Negative case; role: none; expected 404 standard envelope."
+url: "{{baseUrl}}/api/v1/not-yet-implemented"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 404', () => pm.response.to.have.status(404));
+      pm.test('standard error envelope', () => { const json = pm.response.json(); pm.expect(json.error.code).to.eql('NOT_FOUND'); pm.expect(json.requestId).to.eql(pm.response.headers.get('x-request-id')); });
+    language: text/javascript
+order: 3000

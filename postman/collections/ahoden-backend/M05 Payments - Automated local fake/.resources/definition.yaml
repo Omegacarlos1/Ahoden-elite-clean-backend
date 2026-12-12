@@ -1,0 +1,3 @@
+$kind: collection
+description: Run after customer registration/login, M03 quote creation and M04 booking creation, before M04 cancellation. Only local fake checkout is exercised; no provider settlement or sandbox call is claimed.
+order: 6000

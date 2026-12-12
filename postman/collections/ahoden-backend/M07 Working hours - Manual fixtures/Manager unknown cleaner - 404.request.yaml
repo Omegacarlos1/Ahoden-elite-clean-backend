@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/payroll/hours/export?from={{from}}&to={{to}}&cleanerId=00000000-0000-4000-8000-000000000000&format=csv"
+method: GET
+headers:
+  Authorization: Bearer {{managerToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('unknown cleaner returns 404', () => pm.response.to.have.status(404));
+      pm.test('safe error code', () => pm.expect(pm.response.json().error.code).to.eql('CLEANER_NOT_FOUND'));
+    language: text/javascript
+order: 7000

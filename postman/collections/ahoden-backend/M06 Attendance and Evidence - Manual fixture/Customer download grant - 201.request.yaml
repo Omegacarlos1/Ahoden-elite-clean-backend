@@ -1,0 +1,13 @@
+$kind: http-request
+description: Manual M06 fixture; role customer; expected 201.
+url: "{{baseUrl}}/api/v1/photos/{{photoId}}/download-grants"
+method: POST
+headers:
+  Authorization: Bearer {{customerToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      if (pm.response.code === 201) pm.environment.set('photoDownloadPath', pm.response.json().data.url);
+    language: text/javascript
+order: 18000

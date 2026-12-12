@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payments"
+method: GET
+headers:
+  Authorization: Bearer {{m02AccessToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      pm.test('still unpaid', () => pm.expect(pm.response.json().data.paymentStatus).to.eql('pending'));
+    language: text/javascript
+order: 3000

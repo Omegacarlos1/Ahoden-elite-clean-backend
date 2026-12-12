@@ -1,0 +1,17 @@
+$kind: http-request
+description: "M06 manual fixture; role: manager; expected 201. Use labelled nonproduction paid, assigned jobs and locally issued role tokens."
+url: "{{baseUrl}}/api/v1/jobs/{{jobId}}/evidence-exceptions"
+method: POST
+headers:
+  Authorization: Bearer {{managerToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"reason":"DEVELOPMENT FIXTURE: documented missing evidence"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));
+    language: text/javascript
+order: 20000

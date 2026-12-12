@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/bookings/{{m05BookingId}}/payment-attempts"
+method: POST
+headers:
+  Authorization: Bearer {{m05CustomerAccessToken}}
+  Idempotency-Key: m05-postman-attempt-001
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"method":"momo","returnUrl":"{{m05ReturnUrl}}"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status 201', () => pm.response.to.have.status(201));
+      pm.test('pending GHS attempt', () => { const d=pm.response.json().data; pm.expect(d.currency).to.eql('GHS'); pm.expect(d.state).to.be.oneOf(['pending','unknown']); pm.expect(d.amountMinor).to.be.above(0); pm.environment.set('m05PaymentId', d.id); });
+    language: text/javascript
+order: 1000

@@ -1,0 +1,18 @@
+$kind: http-request
+description: "M06 manual fixture; role: cleaner; expected 201. Use labelled nonproduction paid, assigned jobs and locally issued role tokens."
+url: "{{baseUrl}}/api/v1/jobs/{{jobId}}/photos/upload-intents"
+method: POST
+headers:
+  Authorization: Bearer {{cleanerToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"kind":"before","contentType":"image/jpeg","sizeBytes":631,"consentId":"{{consentId}}"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      pm.test('request ID is present', () => pm.expect(pm.response.headers.get('x-request-id')).to.be.a('string'));
+      if (pm.response.code === 201) pm.environment.set('photoId', pm.response.json().data.id);
+    language: text/javascript
+order: 11000

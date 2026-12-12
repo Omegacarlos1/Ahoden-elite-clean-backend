@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/auth/me"
+method: GET
+headers:
+  Authorization: Bearer {{m02AccessToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      pm.test('same customer', () => pm.expect(pm.response.json().user.id).to.eql(pm.collectionVariables.get('m02UserId')));
+    language: text/javascript
+order: 5000

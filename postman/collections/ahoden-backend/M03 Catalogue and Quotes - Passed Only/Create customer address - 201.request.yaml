@@ -1,0 +1,17 @@
+$kind: http-request
+description: Create an in-zone address owned by the logged-in customer; expected 201.
+url: "{{baseUrl}}/api/v1/addresses"
+method: POST
+headers:
+  Authorization: Bearer {{m02AccessToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"label":"Postman Home","addressLine1":"1 Development Street","locality":"Oyarifa","region":"Greater Accra"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      pm.collectionVariables.set('m03AddressId', pm.response.json().data.id);
+    language: text/javascript
+order: 2000

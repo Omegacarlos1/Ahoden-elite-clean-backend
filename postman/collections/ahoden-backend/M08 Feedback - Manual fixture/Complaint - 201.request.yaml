@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/jobs/{{jobId}}/complaints"
+method: POST
+headers:
+  Authorization: Bearer {{customerToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"message":"An area needs attention."}'
+scripts:
+  - type: afterResponse
+    code: pm.test('complaint created', () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 5000

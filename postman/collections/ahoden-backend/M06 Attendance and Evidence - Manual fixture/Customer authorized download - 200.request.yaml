@@ -1,0 +1,11 @@
+$kind: http-request
+description: Manual M06 fixture; role customer; expected 200.
+url: "{{baseUrl}}{{photoDownloadPath}}"
+method: GET
+headers:
+  Authorization: Bearer {{customerToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('status is 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 19000

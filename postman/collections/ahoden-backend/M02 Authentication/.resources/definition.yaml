@@ -1,0 +1,3 @@
+$kind: collection
+description: Automated customer registration/login/me flow plus negative field-injection and invalid-login cases. Uses a run-unique email.
+order: 2000

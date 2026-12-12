@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/bookings"
+method: POST
+headers:
+  Authorization: Bearer {{m02AccessToken}}
+  Idempotency-Key: "{{m04InjectionKey}}"
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"quoteId":"{{m03QuoteId}}","paymentStatus":"paid"}'
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set('m04InjectionKey', `m04-injection-${Date.now()}`);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('status is 400', () => pm.response.to.have.status(400));
+      pm.test('state injection is rejected', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));
+    language: text/javascript
+order: 5000

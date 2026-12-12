@@ -1,0 +1,14 @@
+$kind: http-request
+description: Manual M06 fixture; role cleaner; expected 200.
+url: "{{baseUrl}}/api/v1/jobs/{{jobId}}/photos/{{photoId}}/complete"
+method: POST
+headers:
+  Authorization: Bearer {{cleanerToken}}
+body:
+  type: json
+  content: '{"sha256":"{{photoSha256}}"}'
+scripts:
+  - type: afterResponse
+    code: pm.test('status is 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 14000

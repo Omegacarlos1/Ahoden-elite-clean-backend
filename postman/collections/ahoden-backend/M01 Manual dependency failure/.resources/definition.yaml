@@ -1,0 +1,3 @@
+$kind: collection
+description: Stop only the local XAMPP MySQL service, start the API, then run this folder. This is intentionally excluded from the automated smoke folder.
+order: 8000

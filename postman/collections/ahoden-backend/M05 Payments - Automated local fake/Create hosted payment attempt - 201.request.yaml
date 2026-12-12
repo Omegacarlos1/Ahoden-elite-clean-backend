@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payment-attempts"
+method: POST
+headers:
+  Authorization: Bearer {{m02AccessToken}}
+  Idempotency-Key: m05-local-checkout-001
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"method":"momo","returnUrl":"https://example.test/payment-return"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status 201', () => pm.response.to.have.status(201));
+      pm.test('checkout remains pending', () => { const d=pm.response.json().data; pm.expect(d.currency).to.eql('GHS'); pm.expect(d.state).to.eql('pending'); pm.expect(d.checkoutUrl).to.include('example.test/checkout/'); pm.environment.set('m05PaymentId', d.id); });
+    language: text/javascript
+order: 1000

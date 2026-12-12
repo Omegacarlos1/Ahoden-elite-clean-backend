@@ -1,0 +1,3 @@
+$kind: collection
+description: Requires an uncancelled M05 development booking with a future reservation, customer/manager/owner role tokens, and local fake provider. The signed webhook requires a local raw-body signing harness; never place provider secrets in this export. This folder is excluded from automated smoke until a fixture lifecycle is added.
+order: 7000

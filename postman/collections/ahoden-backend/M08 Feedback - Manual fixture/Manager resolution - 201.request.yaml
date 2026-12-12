@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/feedback/{{feedbackId}}/notes"
+method: POST
+headers:
+  Authorization: Bearer {{managerToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"kind":"resolution","message":"Scheduled a follow-up."}'
+scripts:
+  - type: afterResponse
+    code: pm.test('resolution appended', () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 7000

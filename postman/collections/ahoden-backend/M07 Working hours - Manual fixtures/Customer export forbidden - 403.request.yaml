@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/payroll/hours/export?from={{from}}&to={{to}}&format=csv"
+method: GET
+headers:
+  Authorization: Bearer {{customerToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('customer forbidden', () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 4000

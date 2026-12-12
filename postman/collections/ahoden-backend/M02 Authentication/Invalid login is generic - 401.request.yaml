@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"email":"{{m02Email}}","password":"Wrong password!"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 401', () => pm.response.to.have.status(401));
+      pm.test('generic message', () => pm.expect(pm.response.json().error.message).to.eql('Email or password is invalid.'));
+    language: text/javascript
+order: 3000

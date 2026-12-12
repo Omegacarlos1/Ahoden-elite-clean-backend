@@ -1,0 +1,3 @@
+$kind: collection
+description: Run M02 login and the complete M03 folder first. These requests verify successful pending-payment booking creation plus safe validation, authorization, replay, history, and cancellation responses.
+order: 4000

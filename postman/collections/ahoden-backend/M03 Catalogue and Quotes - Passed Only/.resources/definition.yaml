@@ -1,0 +1,3 @@
+$kind: collection
+description: Happy-path samples only. Run M02 Authentication first so m02AccessToken is available. Negative 400/409 behavior remains covered by Mocha and is intentionally excluded from this folder.
+order: 3000

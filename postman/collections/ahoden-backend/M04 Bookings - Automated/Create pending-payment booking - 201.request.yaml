@@ -1,0 +1,22 @@
+$kind: http-request
+description: Customer converts the current quote once. Capacity is held but booking/payment/job remain pending until M05 verifies payment.
+url: "{{baseUrl}}/api/v1/bookings"
+method: POST
+headers:
+  Authorization: Bearer {{m02AccessToken}}
+  Idempotency-Key: "{{m04BookingKey}}"
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"quoteId":"{{m03QuoteId}}"}'
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set('m04BookingKey', `m04-booking-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      pm.test('prepaid booking remains pending', () => { const booking = pm.response.json().data; pm.expect(booking.status).to.eql('pending_payment'); pm.expect(booking.paymentStatus).to.eql('pending'); pm.expect(booking.job.state).to.eql('awaiting_payment'); });
+      const booking = pm.response.json().data; pm.collectionVariables.set('m04BookingId', booking.id); pm.collectionVariables.set('m04JobId', booking.job.id);
+    language: text/javascript
+order: 1000

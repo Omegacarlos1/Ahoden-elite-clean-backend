@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/refund-requests/{{m05FinancialRequestId}}/execute"
+method: POST
+headers:
+  Authorization: Bearer {{m05OwnerAccessToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: "{}"
+scripts:
+  - type: afterResponse
+    code: pm.test('status 409', () => pm.response.to.have.status(409));
+    language: text/javascript
+order: 7000

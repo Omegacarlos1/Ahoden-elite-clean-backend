@@ -1,0 +1,18 @@
+$kind: http-request
+description: "Role: manager; expected 201 only for a confirmed booking with verified paid state and an available cleaner."
+url: "{{baseUrl}}/api/v1/jobs/{{m04PaidJobId}}/assignments"
+method: POST
+headers:
+  Authorization: Bearer {{m04ManagerAccessToken}}
+  Idempotency-Key: m04-manual-assignment-001
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"cleanerIds":["{{m04CleanerId}}"]}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      pm.test('cleaner is assigned', () => pm.expect(pm.response.json().data.cleanerIds).to.include(pm.environment.get('m04CleanerId')));
+    language: text/javascript
+order: 1000
