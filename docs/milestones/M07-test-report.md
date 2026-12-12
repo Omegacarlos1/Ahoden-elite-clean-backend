@@ -38,4 +38,4 @@
 ## 12 December 2026 manual export follow-up
 
 - A manual Postman request with a syntactically valid but nonexistent `cleanerId` returned 500. The development database rejected the export ledger's cleaner foreign key. The service now checks that the filter refers to an existing user and returns `404 CLEANER_NOT_FOUND` before any export record is inserted.
-- The regression case checks `404` for an unknown ID and `200` for a valid cleaner filter. After the fix: `npm run lint` exit 0, `npm run typecheck` exit 0, `npm run test:integration` exit 0 with 49 pass/0 fail/0 skip, Postman collection lint exit 0, and local OpenAPI lint exit 0. MySQL 8.4 CI for this follow-up commit is pending; run 48539794538 covered the prior M07 commit only.
+- The regression case checks `404` for an unknown ID and `200` for a valid cleaner filter. After the fix: `npm run lint` exit 0, `npm run typecheck` exit 0, `npm run test:integration` exit 0 with 49 pass/0 fail/0 skip, Postman collection lint exit 0, and local OpenAPI lint exit 0. MySQL 8.4 GitHub Actions run 48951816949 passed on follow-up commit `4a71085`.
