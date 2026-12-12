@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-- **IMPLEMENTED WITH BLOCKED VERIFICATION** on `feature/B09-inventory-equipment-consumption-controls`, 12 December 2026. PRD §4.7.
+- **IMPLEMENTED WITH BLOCKED VERIFICATION**; client-approved on 12 December 2026 on `feature/B09-inventory-equipment-consumption-controls`. Approval accepts the milestone handoff; it does not approve production stock policy, activation, deployment or M10. PRD §4.7.
 - M08 is client-approved but still `IMPLEMENTED WITH BLOCKED VERIFICATION`: its M07 prerequisite and production policy/provider gates remain open. M09 production routes return 503. MySQL 8.4 GitHub Actions run 48968014935 passed M09 migration and regressions.
 - Unrelated pre-existing changes in README, decisions, package, connection, server, scripts, tests and `.vscode` were preserved. Only M09 additions to shared files belong to this milestone.
 
@@ -34,8 +34,8 @@
 ## Decisions, deviations, and remaining risks
 
 - D-014 records local units, thresholds, alert rules and permissions. B-008 requires client decisions on actual stock units, thresholds, volume baseline, custody and escalation. No external notifications are sent; alerts remain in the database.
-- The Postman M09 folder is a manual fixture because it requires role tokens, a stocked item, active assigned job and assigned equipment. It has not been run. The existing M01–M04 smoke folder passed separately.
-- MySQL 8.4 M09 CI passed; the blocked M08 prerequisite remains open. This status is not production readiness or client acceptance.
+- The Postman M09 folder is a manual fixture because it requires role tokens, a stocked item, active assigned job and assigned equipment. The user shared partial manual responses while preparing an eligible job; no complete request-by-request result log or counts were supplied. The existing M01–M04 smoke folder passed separately.
+- MySQL 8.4 M09 CI passed; the blocked M08 prerequisite remains open. Client acceptance does not change the technical status or authorize production use.
 
 ## Next milestone prompt
 

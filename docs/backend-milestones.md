@@ -273,6 +273,8 @@ Deliver: Create supply items with units, append-only stock movement ledger, usag
 Acceptance and tests: Concurrent consumption cannot overspend stock. Test negative quantity, incompatible units, duplicate movement, unauthorized adjustment and failed transaction rollback. Equipment cannot have conflicting active assignments. Low-stock alerts are deduplicated; replenishment resolves the alert. Consumption comparisons respect service type and units.
 Next prompt: return the complete prompt from docs/prompts/M10.md.
 
+Client acceptance: the user approved M09 on 12 December 2026. This accepts the milestone handoff; it does not approve production stock/equipment policy, production activation, deployment or starting M10. The user supplied partial manual Postman screenshots during job and availability setup, but no complete M09 result log or counts. Technical status remains IMPLEMENTED WITH BLOCKED VERIFICATION because the M08 prerequisite and business policy gates remain open.
+
 ## M10 Owner reports notifications and realtime
 
 Effort: 5–7 developer days. Status: NOT STARTED. PRD mapping: 4.8, 5, 6.

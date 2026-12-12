@@ -19,14 +19,14 @@
 | `postman environment lint postman/Ahoden_Local.environment.json --fail-severity warning` | 0 | 1 scanned, 0 errors/warnings | Local CLI |
 | `postman spec lint openapi/openapi.yaml` | 0 | No local issues; remote governance fetch unavailable | Local CLI |
 | `npm run test:postman -- --env-var baseUrl=http://127.0.0.1:3004 --no-report-events` | 0 | 21 requests, 40 assertions, 0 failures; M01–M04 folders only | Local API + MariaDB |
-| M09 Postman manual folder | Not run | Local role tokens and fixture IDs required | Manual |
+| M09 Postman manual folder | Incomplete | User shared partial job-state, availability and assignment responses; no complete request-by-request result log or counts | Manual |
 | `gh run watch 48968014935 --exit-status` | 0 | `backend-ci` verify job passed: lint, typecheck, build, unit, API, ten migrations, integration and existing Postman smoke | Ubuntu + MySQL 8.4 |
 
 ## Failures fixed and blocked checks
 
 - Initial typecheck found missing import and exact optional property/Knex overload errors; fixed. Initial lint found three unsafe `any` assignments; fixed. Final commands above passed.
 - Initial local server start on port 3001 failed with `EADDRINUSE` (exit 1); the test server started on port 3004, and the Postman smoke run passed. The server was stopped afterward.
-- M08 prerequisite remains technically blocked by M07 and unresolved policy/provider gates. Production stock policy, external notification delivery and full manual M09 Postman flow remain unverified.
+- M08 prerequisite remains technically blocked by M07 and unresolved policy/provider gates. Production stock policy, external notification delivery and the full manual M09 Postman flow remain unverified. The user approved the M09 handoff on 12 December 2026; this is separate from technical verification.
 
 ## Fixtures, migrations and limits
 
