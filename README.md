@@ -43,6 +43,16 @@ concurrency-safe job assignment to the M01–M03 platform.
    `GET http://127.0.0.1:3000/health` checks the process; `GET /ready` also checks
    database connectivity.
 
+   M10 local reports use inclusive Africa/Accra `from`/`to` dates. Owner KPIs
+   derive gross receipts and refunds from the payment history ledger; owner
+   exports return bounded JSON pages. A local worker generates queued PDF
+   reports and weekly summaries and processes the durable notification outbox.
+   Socket.IO clients send the short-lived access token in `auth.token`; the
+   server assigns rooms and REST remains the source after reconnect. Production
+   M10 routes and worker are disabled pending approved report fields, templates,
+   notification provider and delivery policy. No external messages are sent by
+   the local adapter.
+
    M03 development catalogue data must set `developmentOnly: true`. Final prices,
    taxes, zones, hours, capacity, and policies are unresolved and cannot be
    activated for production while `CATALOGUE_PRODUCTION_ACTIVATION_ENABLED=false`.

@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Ahoden Elite Clean API
-  version: 0.5.0
-  description: M05 adds server-verified hosted payment attempts, durable webhooks, reconciliation and owner-reviewed financial requests. Production activation requires an approved gateway and merchant configuration.
+  version: 0.10.0
+  description: M10 adds local owner reports, background PDF generation, a durable notification outbox and authenticated Socket.IO delivery. Production M10 behavior remains disabled pending approval.
 servers:
   - url: http://127.0.0.1:3000
     description: Local XAMPP development
@@ -22,7 +22,91 @@ tags:
   - name: Feedback
   - name: Inventory
   - name: Equipment
+  - name: Reports
 paths:
+  /api/v1/owner/dashboard:
+    get:
+      tags: [Reports]
+      summary: Owner ledger reconciled KPIs for inclusive Africa/Accra dates
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: 'GHS gross receipts, refunds, discounts, net revenue and operations counts' }
+        '400': { description: Invalid period }
+        '403': { description: Owner role required }
+        '503': { description: Production policy disabled }
+  /api/v1/manager/operations:
+    get:
+      tags: [Reports]
+      summary: Booking and payment status counts without financial amounts
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Limited operations counts }
+        '403': { description: Manager or owner required }
+  /api/v1/owner/exports/bookings:
+    get:
+      tags: [Reports]
+      summary: Paginated owner booking export rows
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: paymentStatus, in: query, schema: { type: string, enum: [pending, paid, failed, refunded] } }
+        - { name: serviceId, in: query, schema: { type: string, format: uuid } }
+        - { name: cleanerId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Bounded rows and pagination metadata }
+        '403': { description: Owner role required }
+  /api/v1/owner/reports:
+    post:
+      tags: [Reports]
+      summary: Queue an owner PDF report
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [periodStart, periodEnd, format]
+              properties:
+                periodStart: { type: string, format: date }
+                periodEnd: { type: string, format: date }
+                format: { type: string, enum: [pdf] }
+      responses:
+        '202': { description: Queued report ID }
+        '403': { description: Owner role required }
+  /api/v1/owner/reports/{id}:
+    get:
+      tags: [Reports]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Owner report status }
+        '404': { description: Report not found or not owned }
+  /api/v1/owner/reports/{id}/document:
+    get:
+      tags: [Reports]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Private PDF document, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '404': { description: Report unavailable or not owned }
+  /api/v1/owner/outbox:
+    get:
+      tags: [Reports]
+      summary: Owner delivery retry and dead-letter status, excluding payloads
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Delivery status rows }
+        '403': { description: Owner role required }
   /api/v1/inventory/items:
     post:
       tags: [Inventory]

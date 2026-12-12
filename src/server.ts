@@ -11,6 +11,8 @@ import { createLogger } from './logging/logger.js';
 import { createAuthRouter, noOpDelivery } from './modules/auth/auth.routes.js';
 import { resolvePaymentProvider } from './modules/payments/payments.routes.js';
 import { PaymentsService } from './modules/payments/payments.service.js';
+import { attachSocketServer } from './realtime/socket-server.js';
+import { ReportsOutboxWorker, localNotificationAdapter } from './workers/reports-outbox.worker.js';
 
 function start(): void {
   loadDotenvFiles();
@@ -25,6 +27,17 @@ function start(): void {
     apiRouter: createAuthRouter(database, environment, noOpDelivery, paymentProvider)
   });
   const server = createServer(app);
+  const realtime = environment.nodeEnv === 'production' ? undefined : attachSocketServer(server, database, environment);
+  const reportsWorker = new ReportsOutboxWorker(database, localNotificationAdapter, (id, event, payload) => realtime?.publish(id, event, payload) ?? Promise.resolve());
+  let reportsBusy = false;
+  const reportsTimer = environment.nodeEnv === 'production' ? undefined : setInterval(() => {
+    if (reportsBusy) return;
+    reportsBusy = true;
+    void reportsWorker.processReports().then(() => reportsWorker.queueWeeklySummary()).then(() => reportsWorker.processOutbox())
+      .catch((error: unknown) => logger.warn({ err: error }, 'Report or outbox run failed'))
+      .finally(() => { reportsBusy = false; });
+  }, 60_000);
+  reportsTimer?.unref();
   let reconciliationBusy = false;
   const reconciliationTimer = paymentProvider === undefined ? undefined : setInterval(() => {
     if (reconciliationBusy) return;
@@ -38,7 +51,9 @@ function start(): void {
 
   const shutdown = (signal: NodeJS.Signals): void => {
     if (reconciliationTimer !== undefined) clearInterval(reconciliationTimer);
+    if (reportsTimer !== undefined) clearInterval(reportsTimer);
     logger.info({ signal }, 'Shutdown requested');
+    if (realtime) void realtime.close();
     server.close((serverError) => {
       void database.destroy().then(() => {
         if (serverError !== undefined) {

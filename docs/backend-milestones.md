@@ -277,7 +277,7 @@ Client acceptance: the user approved M09 on 12 December 2026. This accepts the m
 
 ## M10 Owner reports notifications and realtime
 
-Effort: 5–7 developer days. Status: NOT STARTED. PRD mapping: 4.8, 5, 6.
+Effort: 5–7 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.8, 5, 6.
 
 Deliverables: Implement owner financial KPIs, limited manager reports, filters and paginated exports; reconcile totals to payment/refund ledger. Add weekly summaries and monthly PDF generation through a background worker and transactional outbox with retries and dead-letter visibility. Integrate chosen notification providers via adapters. Socket.IO authenticates connections and server-assigned rooms, rechecks permissions and publishes committed events only. REST remains the authoritative source after reconnect.
 
