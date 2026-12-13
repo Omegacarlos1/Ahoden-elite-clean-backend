@@ -1913,6 +1913,15 @@
         { "name": "Owner PDF request - 202", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"periodStart\":\"{{from}}\",\"periodEnd\":\"{{to}}\",\"format\":\"pdf\"}" }, "url": "{{baseUrl}}/api/v1/owner/reports" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('PDF queued', () => pm.response.to.have.status(202));", "if (pm.response.code === 202) pm.environment.set('reportId', pm.response.json().data.id);"] } }] },
         { "name": "Invalid report format - 400", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"periodStart\":\"{{from}}\",\"periodEnd\":\"{{to}}\",\"format\":\"csv\"}" }, "url": "{{baseUrl}}/api/v1/owner/reports" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('format rejected', () => pm.response.to.have.status(400));"] } }] }
       ]
+    },
+    {
+      "name": "M11 Release smoke",
+      "description": "Local role-token fixtures only; production reports remain disabled.",
+      "item": [
+        { "name": "Owner dashboard - 200", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerAccessToken}}" }], "url": "{{baseUrl}}/api/v1/owner/dashboard?from={{from}}&to={{to}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('owner 200', () => pm.response.to.have.status(200));", "pm.test('financial field', () => pm.expect(pm.response.json().data).to.have.property('netRevenueMinor'));"] } }] },
+        { "name": "Manager dashboard forbidden - 403", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{managerAccessToken}}" }], "url": "{{baseUrl}}/api/v1/owner/dashboard?from={{from}}&to={{to}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('manager 403', () => pm.response.to.have.status(403));"] } }] },
+        { "name": "Unauthenticated dashboard - 401", "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/owner/dashboard?from={{from}}&to={{to}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('anonymous 401', () => pm.response.to.have.status(401));"] } }] }
+      ]
     }
   ]
 }

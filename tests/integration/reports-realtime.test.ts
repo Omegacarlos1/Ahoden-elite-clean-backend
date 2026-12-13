@@ -81,6 +81,21 @@ describe('M10 reports, outbox and realtime', () => {
     await worker.processOutbox(1000);
     expect((await db('delivery_outbox').where('id', pending.id as string).first()).status).to.equal('delivered');
   });
+  it('purges only expired report artifacts and records one audit event', async () => {
+    const old = new Date('2025-01-01T00:00:00Z');
+    const recent = new Date('2026-12-01T00:00:00Z');
+    const oldReport = randomUUID(), recentReport = randomUUID(), oldSummary = randomUUID(), recentSummary = randomUUID();
+    await db('report_requests').insert([oldReport, recentReport].map((id, i) => ({ id, owner_user_id: owner, period_start: old, period_end: recent, format: 'pdf', status: 'completed', created_at: i === 0 ? old : recent })));
+    await db('delivery_outbox').insert([oldSummary, recentSummary].map((id, i) => ({ id, event_type: 'weekly.summary', aggregate_type: 'user', aggregate_id: owner, recipient_user_id: owner, dedupe_key: `retention:${id}`, payload_json: '{}', created_at: i === 0 ? old : recent })));
+    const before = await db('audit_events').where({ action: 'retention.purged' }).count<{ count: number | string }[]>({ count: '*' }).first();
+    const worker = new ReportsOutboxWorker(db);
+    expect(await worker.enforceRetention(new Date('2026-12-13T00:00:00Z'))).to.deep.equal({ reports: 1, summaries: 1 });
+    expect(await db('report_requests').whereIn('id', [oldReport, recentReport]).pluck('id')).to.deep.equal([recentReport]);
+    expect(await db('delivery_outbox').whereIn('id', [oldSummary, recentSummary]).pluck('id')).to.deep.equal([recentSummary]);
+    expect(await worker.enforceRetention(new Date('2026-12-13T00:00:00Z'))).to.deep.equal({ reports: 0, summaries: 0 });
+    const after = await db('audit_events').where({ action: 'retention.purged' }).count<{ count: number | string }[]>({ count: '*' }).first();
+    expect(Number(after?.count ?? 0) - Number(before?.count ?? 0)).to.equal(1);
+  });
   it('authenticates Socket.IO and disconnects revoked owner before event delivery', async () => {
     const http = createServer(); const realtime = attachSocketServer(http, db, env);
     await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve));

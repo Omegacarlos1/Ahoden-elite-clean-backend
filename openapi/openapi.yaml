@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Ahoden Elite Clean API
-  version: 0.10.0
-  description: M10 adds local owner reports, background PDF generation, a durable notification outbox and authenticated Socket.IO delivery. Production M10 behavior remains disabled pending approval.
+  version: 0.11.0
+  description: M11 adds a nonproduction retention batch for owner PDFs and weekly summaries. Public health/readiness and owner dashboard contracts remain unchanged; production release gates remain closed.
 servers:
   - url: http://127.0.0.1:3000
     description: Local XAMPP development

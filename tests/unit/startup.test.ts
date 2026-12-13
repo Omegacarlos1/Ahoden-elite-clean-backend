@@ -3,7 +3,8 @@ import { spawn } from 'node:child_process';
 import { expect } from 'chai';
 
 describe('server startup', () => {
-  it('fails safely when configuration is invalid', async () => {
+  it('fails safely when configuration is invalid', async function () {
+    this.timeout(10_000); // Windows process startup and module loading can exceed Mocha's 2-second default.
     const environment = {
       ...process.env,
       NODE_ENV: 'production',

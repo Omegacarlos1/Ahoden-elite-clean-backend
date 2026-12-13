@@ -302,6 +302,8 @@ Client acceptance: the user approved M10 on 13 December 2026. This accepts the m
 
 ## M11 Release hardening recovery and backend handover
 
+Status: IMPLEMENTED WITH BLOCKED VERIFICATION (13 December 2026). Local report-retention implementation and MariaDB cumulative integration passed; MySQL 8.4 M11 fresh/upgrade, isolated restore, dependency audit, agreed staging load test, complete Postman journey and upstream M10 verification remain blocked. See `docs/milestones/M11-summary.md` and `M11-test-report.md`. No production activation or frontend work is authorized.
+
 Effort: 5–8 developer days. Status: NOT STARTED. PRD mapping: 7, 8, 12, 13.
 
 Deliverables: Run the complete API journey and regressions; review authorization, upload security, dependency vulnerabilities and migrations. Load-test critical paths using a documented staging workload and agreed latency/error targets. Produce staging deployment, TLS/secrets configuration, backup/restore drill, health/monitoring, incident/runbook and rollback or forward-fix procedures. Complete data-retention jobs, private-file lifecycle and audit access controls. Prepare frontend API handover and client UAT scripts.
