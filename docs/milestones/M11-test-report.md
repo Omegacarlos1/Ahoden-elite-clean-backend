@@ -20,8 +20,9 @@
 | `npm audit --audit-level=high --omit=dev` | 0 | Zero production vulnerabilities | npm advisory service |
 | `$audit = npm audit --audit-level=high --json \| ConvertFrom-Json; Write-Output "exit=$LASTEXITCODE"; $audit.metadata.vulnerabilities \| ConvertTo-Json -Compress` | 0 | 0 critical, 0 high, 10 moderate, 0 low | npm advisory service |
 | `gh run view 49126020428 --json conclusion,status,jobs` | 0 | MySQL 8.4 fresh 11 migrations, 010→011 upgrade and isolated restore passed at earlier M11 head | GitHub Actions |
-| M11 MySQL 8.4 upgrade | Pending current-head CI run | Migration 012 and 011→012 CI upgrade script added | CI |
-| Isolated backup restore and integrity | Passed on earlier head; pending current-head CI | Disposable MySQL 8.4 logical restore compares counts and ledger sum; staging encrypted-backup drill still blocked | CI/staging |
+| `gh run view 49127102710 --json status,conclusion,jobs` | 0; workflow failed | Current head passed fresh 12-migration reset, 62 integration tests, 011→012 upgrade, isolated restore and runtime audit grant denial; final Postman step failed before M11 folder with `postman: command not found` | MySQL 8.4 CI |
+| M11 MySQL 8.4 upgrade | 0 in run 49127102710 | Migration 012 upgrade passed | CI |
+| Isolated backup restore and integrity | 0 in run 49127102710 | Disposable MySQL 8.4 logical restore compared counts and ledger sum; staging encrypted-backup drill still blocked | CI/staging |
 | Staging load test | Not run | Targets unapproved; staging unavailable | Staging |
 | `npm run test:postman -- --env-var baseUrl=http://127.0.0.1:3011 --no-report-events` | 0 | 21 requests, 40 assertions, 0 failures; M01–M04 | Local API + MariaDB |
 | Complete M01–M10 Postman journey | Not run | Manual provider/role fixtures unavailable | Local/staging |
@@ -32,7 +33,7 @@
 
 ## Failures fixed and blocked checks
 
-The first typecheck found a Knex generic overload error in the retention query; corrected. The unit startup test twice exceeded Mocha's two-second child-process default on Windows; the test timeout was raised to ten seconds without changing assertions, and the rerun passed 38/38. A later npm advisory lookup succeeded: `cross-spawn` was critical. `npm audit fix` upgraded it to 7.1.2 and left ten moderate development-tree advisories. No critical/high risk acceptance is inferred. A new CI upgrade/restore check is pending.
+The first typecheck found a Knex generic overload error in the retention query; corrected. The unit startup test twice exceeded Mocha's two-second child-process default on Windows; the test timeout was raised to ten seconds without changing assertions, and the rerun passed 38/38. A later npm advisory lookup succeeded: `cross-spawn` was critical. `npm audit fix` upgraded it to 7.1.2 and left ten moderate development-tree advisories. No critical/high risk acceptance is inferred. CI run 49127102710 passed the new MySQL upgrade, restore and audit privilege checks but failed at the M11 Postman command because it invoked a global binary. The workflow now uses the installed local CLI; rerun pending.
 
 ## Fixtures, migrations and rollback/forward-fix
 

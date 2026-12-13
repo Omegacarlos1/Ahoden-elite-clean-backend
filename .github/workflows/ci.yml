@@ -114,4 +114,4 @@ jobs:
           npm run test:postman -- --env-var baseUrl=http://127.0.0.1:3001
           npm run test:postman:m05 -- --env-var baseUrl=http://127.0.0.1:3001
           node dist/scripts/testing/generate-ci-postman-environment.js
-          postman collection run postman/Ahoden_Backend.postman_collection.json -e /tmp/ahoden-m11-postman.environment.json -i "M11 Release smoke" --env-var baseUrl=http://127.0.0.1:3001 --no-report-events
+          ./node_modules/.bin/postman collection run postman/Ahoden_Backend.postman_collection.json -e /tmp/ahoden-m11-postman.environment.json -i "M11 Release smoke" --env-var baseUrl=http://127.0.0.1:3001 --no-report-events

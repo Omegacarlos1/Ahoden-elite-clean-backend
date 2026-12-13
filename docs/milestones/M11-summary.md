@@ -13,7 +13,7 @@
 | Critical SQL regressions | `npm run test:integration`: fresh 12 migrations and 62 tests including auth, payment, booking, photo, reports and retention | Pass on local MariaDB; current MySQL 8.4 head pending |
 | Report retention | Integration test verifies old artifacts removed, recent retained, duplicate run no-op, one audit event | Pass locally |
 | Authorization and upload security | Existing integration covers role/ownership, consent, image validation, verified completion and cross-customer access | Local regression pass; external storage pending |
-| Fresh and upgrade MySQL migration | MySQL 8.4 CI runs 49124691208 and 49126020428 passed earlier 11-migration heads; current migration 012 awaits CI | Current head pending |
+| Fresh and upgrade MySQL migration | MySQL 8.4 CI run 49127102710 passed fresh 12 migrations and 011→012 upgrade; workflow failed later on a Postman binary path and awaits rerun | MySQL gate passed; overall CI pending |
 | Backup restore and integrity | Isolated restore procedure documented; no M11 drill executed | Blocked |
 | Dependency security | Current `npm audit` found one critical development-tree advisory; `npm audit fix` updated transitive lockfile packages. Follow-up `npm audit --audit-level=high --json` exited 0 with 0 critical/high and ten moderate advisories | High/critical local gate pass; CI pending |
 | Staging workload | Recommended workload and targets documented; client confirmed no staging exists. Loopback health/readiness rehearsal is diagnostic only | Staging blocked |
