@@ -277,7 +277,7 @@ Client acceptance: the user approved M09 on 12 December 2026. This accepts the m
 
 ## M10 Owner reports notifications and realtime
 
-Effort: 5–7 developer days. Status: NOT STARTED. PRD mapping: 4.8, 5, 6.
+Effort: 5–7 developer days. Status: IMPLEMENTED WITH BLOCKED VERIFICATION. PRD mapping: 4.8, 5, 6.
 
 Deliverables: Implement owner financial KPIs, limited manager reports, filters and paginated exports; reconcile totals to payment/refund ledger. Add weekly summaries and monthly PDF generation through a background worker and transactional outbox with retries and dead-letter visibility. Integrate chosen notification providers via adapters. Socket.IO authenticates connections and server-assigned rooms, rechecks permissions and publishes committed events only. REST remains the authoritative source after reconnect.
 
@@ -297,6 +297,8 @@ Prerequisite: M09 technically verified, or explicitly record prerequisite blocke
 Deliver: Implement owner financial KPIs, limited manager reports, filters and paginated exports; reconcile totals to payment/refund ledger. Add weekly summaries and monthly PDF generation through a background worker and transactional outbox with retries and dead-letter visibility. Integrate chosen notification providers via adapters. Socket.IO authenticates connections and server-assigned rooms, rechecks permissions and publishes committed events only. REST remains the authoritative source after reconnect.
 Acceptance and tests: Test net revenue versus gross receipts/refunds, cutoff dates and timezone boundaries. Managers/cleaners must not receive owner financial fields or room events. Test token expiry, role change/revocation, reconnect, outbox retry and duplicate delivery. Failed notifications cannot roll back a confirmed booking. Use socket.io-client automated tests; plain WebSocket requests are not equivalent Socket.IO tests.
 Next prompt: return the complete prompt from docs/prompts/M11.md.
+
+Client acceptance: the user approved M10 on 13 December 2026. This accepts the milestone handoff; it does not verify the blocked M09 prerequisite, approve external notification delivery, production activation, deployment, merging or starting M11. The user shared a Postman screenshot showing a local 500 for a PDF request; the local development database was backed up and migration 011 was applied, but no successful manual retry log was supplied. Technical status remains IMPLEMENTED WITH BLOCKED VERIFICATION because prerequisite and retention-enforcement gates remain open.
 
 ## M11 Release hardening recovery and backend handover
 

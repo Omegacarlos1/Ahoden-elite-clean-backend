@@ -43,8 +43,16 @@ export class PaymentsRepository {
   }
   async history(tx: Knex.Transaction, row: { booking_id: string; attempt_id?: string | null; event: string; amount_minor?: number | null; currency: string; reference?: string | null; actor_user_id?: string | null }): Promise<void> {
     const { randomUUID } = await import('node:crypto');
-    await tx('payment_history').insert({ id: randomUUID(), attempt_id: row.attempt_id ?? null,
+    const historyId = randomUUID();
+    await tx('payment_history').insert({ id: historyId, attempt_id: row.attempt_id ?? null,
       booking_id: row.booking_id, event: row.event, amount_minor: row.amount_minor ?? null,
       currency: row.currency, reference: row.reference ?? null, actor_user_id: row.actor_user_id ?? null });
+    if (['payment.settled', 'refund.completed'].includes(row.event)) {
+      const owners = await tx<{ id: string }>('users').select('id').where('role', 'owner').andWhere('status', 'active');
+      for (const owner of owners) await tx('delivery_outbox').insert({ id: randomUUID(), event_type: row.event,
+        aggregate_type: 'booking', aggregate_id: row.booking_id, recipient_user_id: owner.id,
+        dedupe_key: `${row.event}:${historyId}:${owner.id}`,
+        payload_json: JSON.stringify({ bookingId: row.booking_id, event: row.event }) });
+    }
   }
 }

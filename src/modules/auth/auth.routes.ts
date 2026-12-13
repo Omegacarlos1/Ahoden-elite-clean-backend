@@ -15,6 +15,7 @@ import { createPaymentsRouter } from '../payments/payments.routes.js';
 import { createHoursRouter } from '../payroll/hours.routes.js';
 import { createFeedbackRouter } from '../feedback/feedback.routes.js';
 import { createInventoryRouter } from '../inventory/inventory.routes.js';
+import { createReportsRouter } from '../reports/reports.routes.js';
 import type { PaymentProvider } from '../payments/payment-provider.js';
 
 type Role = 'customer' | 'cleaner' | 'manager' | 'admin' | 'owner';
@@ -123,6 +124,7 @@ export function createAuthRouter(database: Knex, environment: Environment, deliv
   router.use(createHoursRouter(database, environment));
   router.use(createFeedbackRouter(database, environment));
   router.use(createInventoryRouter(database, environment));
+  router.use(createReportsRouter(database, environment));
   router.use(createPaymentsRouter(database, environment, paymentProvider === undefined ? {} : { provider: paymentProvider }));
   return router;
 }
