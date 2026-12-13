@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-- **IMPLEMENTED WITH BLOCKED VERIFICATION** on `feature/B10-owner-reports-notifications-realtime`, 12 December 2026. PRD §§4.8, 5 and 6.
+- **IMPLEMENTED WITH BLOCKED VERIFICATION** on `feature/B10-owner-reports-notifications-realtime`; client-approved on 13 December 2026. PRD §§4.8, 5 and 6. Acceptance does not verify prerequisite or production gates.
 - M09 remains `IMPLEMENTED WITH BLOCKED VERIFICATION`, so the technical prerequisite is open. Owner approval of M09 authorized starting M10 but did not verify it.
 - Existing unrelated local edits in README, decisions, package, connection, server, scripts, tests and `.vscode` were preserved.
 
@@ -34,10 +34,11 @@
 ## Decisions, deviations and remaining risks
 
 - D-015 records client approval for manager status counts only, owner-only in-app weekly summaries/monthly PDFs, the current PDF fields and booking-export columns, and eight-month retention for both generated PDFs and weekly summaries. Retention enforcement is a pending M11 lifecycle task; production M10 routes remain disabled. The external notification provider is deliberately undecided and delivery remains disabled.
-- Delivery retries require adapter-level idempotency keyed by outbox ID; a crash after provider acceptance can produce another attempt. No external adapter has been chosen or tested. Monthly PDF is generated on explicit owner request; automatic monthly scheduling requires a template/recipient decision.
-- GitHub Actions runs 49028133993 and 49028987238 passed lint, typecheck, build, unit, API, fresh migration, integration and Postman smoke on MySQL 8.4. No external provider evidence exists. Production M10 behavior remains disabled.
+- Delivery retries require adapter-level idempotency keyed by outbox ID; a crash after provider acceptance can produce another attempt. No external adapter has been chosen or tested. Monthly PDF is generated on explicit owner request; automatic monthly scheduling remains unimplemented.
+- GitHub Actions runs 49028133993, 49028987238 and 49029435587 passed lint, typecheck, build, unit, API, fresh migration, integration and Postman smoke on MySQL 8.4. No external provider evidence exists. Production M10 behavior remains disabled.
 - M10 commits `9cbdbc0` and `736da0d` were pushed to the feature branch using selective staging to exclude pre-existing unrelated user edits. The remaining working-tree edits were preserved.
 - The existing M01–M04 Postman smoke passed on a clean guarded test database (21 requests, 40 assertions). The M10 folder passed separately using temporary test-only signed role tokens (8 requests, 12 assertions). This is local fixture automation, not client manual testing. An earlier M04 run against a stale development database failed during booking setup.
+- A client Postman screenshot showed a 500 for `POST /owner/reports` on the local development database. A verified local backup was taken and missing migration 011 was applied (exit 0); both M10 tables were confirmed. The client has not supplied a successful manual retry response or complete M10 result log.
 
 ## Next milestone prompt
 

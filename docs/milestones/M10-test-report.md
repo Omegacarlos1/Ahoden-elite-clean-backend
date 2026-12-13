@@ -2,7 +2,7 @@
 
 ## Status and environment
 
-- **IMPLEMENTED WITH BLOCKED VERIFICATION**. Windows PowerShell; Node v24.19.0; local XAMPP MariaDB `ahoden_elite_clean_test`. M09 prerequisite remains blocked. MySQL 8.4 M10 CI has not run.
+- **IMPLEMENTED WITH BLOCKED VERIFICATION**; client-approved on 13 December 2026. Windows PowerShell; Node v24.19.0; local XAMPP MariaDB `ahoden_elite_clean_test`. M09 prerequisite remains blocked. MySQL 8.4 CI passed separately.
 
 ## Verification
 
@@ -25,6 +25,8 @@
 | `npm audit --json` | 1 | 11 moderate, 1 critical in development dependency tree (`cross-spawn` critical) | npm advisory service |
 | `gh run watch 49028133993 --exit-status` | 0 | `backend-ci` verify job passed lint, typecheck, build, unit, API, fresh migration, integration and Postman smoke | Ubuntu + MySQL 8.4 |
 | `gh run watch 49028987238 --exit-status` | 0 | Current M10 code head: same verify job passed, including the weekly-summary endpoint integration test | Ubuntu + MySQL 8.4 |
+| `gh run watch 49029435587 --exit-status` | 0 | Final pushed M10 documentation head: verify job passed | Ubuntu + MySQL 8.4 |
+| `npm run db:migrate` | 0 | Local development backup taken first; migration batch 10 applied one pending migration (011); report and outbox tables confirmed | XAMPP MariaDB development database |
 | External notification provider | Blocked | Client chose to keep provider undecided and production delivery disabled | External |
 
 ## Failures fixed and blocked checks
@@ -34,7 +36,8 @@
 - OpenAPI lint initially found an unquoted comma-separated YAML description; corrected, then lint passed.
 - Local API port 3001 was occupied; the Postman smoke server ran on 3004. An initial run against a stale development database failed in M04 fixture setup. After `npm run db:test:reset` (guarded test database) and a test-mode server start, M01–M04 smoke passed with 21 requests and 40 assertions. A separate temporary test-only token harness ran the M10 folder with 8 requests and 12 assertions; the harness and token file were removed. No client manual result is claimed.
 - Manager status-count fields, owner-only in-app report access, current PDF fields and export columns, and eight-month retention were approved on 12 December 2026. Retention enforcement, external provider selection and the M09 prerequisite remain blocked. An escalated advisory lookup confirmed 0 production advisories and 12 development-tree advisories, including critical `cross-spawn`; dependency review and remediation belong to the M11 release hardening gate.
-- M10 commits `9cbdbc0` and `736da0d` were pushed with selective staging, excluding pre-existing unrelated edits. MySQL 8.4 CI runs 49028133993 and 49028987238 passed.
+- M10 commits `9cbdbc0`, `736da0d` and `5dd0f7c` were pushed with selective staging, excluding pre-existing unrelated edits. MySQL 8.4 CI runs 49028133993, 49028987238 and 49029435587 passed.
+- The client approved the M10 handoff on 13 December 2026. A manual PDF request screenshot showed 500 before migration 011 existed in the development database. After a verified backup and migration, both M10 tables existed; a successful client retry was not supplied. This does not change the technical status.
 
 ## Fixtures, migrations and limits
 

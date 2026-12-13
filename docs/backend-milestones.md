@@ -298,6 +298,8 @@ Deliver: Implement owner financial KPIs, limited manager reports, filters and pa
 Acceptance and tests: Test net revenue versus gross receipts/refunds, cutoff dates and timezone boundaries. Managers/cleaners must not receive owner financial fields or room events. Test token expiry, role change/revocation, reconnect, outbox retry and duplicate delivery. Failed notifications cannot roll back a confirmed booking. Use socket.io-client automated tests; plain WebSocket requests are not equivalent Socket.IO tests.
 Next prompt: return the complete prompt from docs/prompts/M11.md.
 
+Client acceptance: the user approved M10 on 13 December 2026. This accepts the milestone handoff; it does not verify the blocked M09 prerequisite, approve external notification delivery, production activation, deployment, merging or starting M11. The user shared a Postman screenshot showing a local 500 for a PDF request; the local development database was backed up and migration 011 was applied, but no successful manual retry log was supplied. Technical status remains IMPLEMENTED WITH BLOCKED VERIFICATION because prerequisite and retention-enforcement gates remain open.
+
 ## M11 Release hardening recovery and backend handover
 
 Effort: 5–8 developer days. Status: NOT STARTED. PRD mapping: 7, 8, 12, 13.
