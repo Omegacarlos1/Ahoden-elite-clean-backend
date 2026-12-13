@@ -10,14 +10,14 @@
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
-| Critical SQL regressions | `npm run test:integration`: fresh 12 migrations and 62 tests including auth, payment, booking, photo, reports and retention | Pass on local MariaDB; current MySQL 8.4 head pending |
+| Critical SQL regressions | `npm run test:integration`: fresh 12 migrations and 62 tests including auth, payment, booking, photo, reports and retention; final MySQL 8.4 CI 49127471030 passed | Pass on both engines |
 | Report retention | Integration test verifies old artifacts removed, recent retained, duplicate run no-op, one audit event | Pass locally |
 | Authorization and upload security | Existing integration covers role/ownership, consent, image validation, verified completion and cross-customer access | Local regression pass; external storage pending |
-| Fresh and upgrade MySQL migration | MySQL 8.4 CI run 49127102710 passed fresh 12 migrations and 011→012 upgrade; workflow failed later on a Postman binary path and awaits rerun | MySQL gate passed; overall CI pending |
-| Backup restore and integrity | Isolated restore procedure documented; no M11 drill executed | Blocked |
+| Fresh and upgrade MySQL migration | MySQL 8.4 CI 49127471030 passed fresh 12 migrations and 011→012 upgrade | Pass in CI |
+| Backup restore and integrity | CI 49127471030 restored a logical backup into isolated MySQL 8.4 DB and matched critical counts and ledger sum; encrypted staging-backup/RPO/RTO drill unavailable | CI pass; staging blocked |
 | Dependency security | Current `npm audit` found one critical development-tree advisory; `npm audit fix` updated transitive lockfile packages. Follow-up `npm audit --audit-level=high --json` exited 0 with 0 critical/high and ten moderate advisories | High/critical local gate pass; CI pending |
 | Staging workload | Recommended workload and targets documented; client confirmed no staging exists. Loopback health/readiness rehearsal is diagnostic only | Staging blocked |
-| Postman journey | Local M01–M04 automated suite passed 21 requests and 40 assertions; complete M01–M10 manual/provider flow not run | Partial |
+| Postman journey | MySQL 8.4 CI passed M01–M04 21/40, M05 fake 12/20 and M11 5/7 requests/assertions; complete M06–M10 provider/manual flow not run | Automated smoke pass; full UAT blocked |
 
 ## Implementation and API/schema changes
 

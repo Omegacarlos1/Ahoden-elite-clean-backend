@@ -302,7 +302,7 @@ Client acceptance: the user approved M10 on 13 December 2026. This accepts the m
 
 ## M11 Release hardening recovery and backend handover
 
-Status: IMPLEMENTED WITH BLOCKED VERIFICATION (13 December 2026). Local report and expired-grant retention, owner audit access, 12-migration MariaDB cumulative integration, 21-request M01–M04 Postman smoke, and current high/critical dependency audit passed. MySQL 8.4 CI run 49127102710 passed migration 012, upgrade, isolated restore and audit-grant checks but failed before M11 Postman due to a CLI path; rerun pending. Staging load, encrypted-backup restore, full provider journey and upstream M10 verification remain blocked. See `docs/milestones/M11-summary.md` and `M11-test-report.md`. No production activation or frontend work is authorized.
+Status: IMPLEMENTED WITH BLOCKED VERIFICATION (13 December 2026). Local report and expired-grant retention, owner audit access, 12-migration MariaDB cumulative integration and current zero-high/critical dependency audit passed. MySQL 8.4 CI run 49127471030 passed fresh/upgrade migrations, isolated restore, audit-grant checks and Postman M01–M05/M11 smoke. Staging load, encrypted-backup RPO/RTO drill, full provider/UAT journey and upstream M10 verification remain blocked. See `docs/milestones/M11-summary.md` and `M11-test-report.md`. No production activation or frontend work is authorized.
 
 Effort: 5–8 developer days. Status: NOT STARTED. PRD mapping: 7, 8, 12, 13.
 
