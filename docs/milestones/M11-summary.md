@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-- **IMPLEMENTED WITH BLOCKED VERIFICATION**, 13 December 2026. PRD 7, 8, 12, 13. M10 and M09 remain technically blocked prerequisites despite client acceptance.
+- **IMPLEMENTED WITH BLOCKED VERIFICATION**, client-approved on 13 December 2026. PRD 7, 8, 12, 13. M10 and M09 remain technically blocked prerequisites despite client acceptance. Approval accepts the handoff; it does not clear release gates or authorize production or frontend work.
 - Implemented a bounded eight-month purge for owner report rows and weekly summary outbox rows, plus expired photo download grant cleanup, with transactional audit events. It has a separate nonproduction command. Added an owner-only, metadata-only audit endpoint, M11 Postman role checks, an operations runbook and a frontend/UAT handover.
 - Migration 012 allows deletion of expired grants only and adds an expiry index. Existing append-only audit triggers remain intact. Unrelated working-tree edits were preserved.
 
