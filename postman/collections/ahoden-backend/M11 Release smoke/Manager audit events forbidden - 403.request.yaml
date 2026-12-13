@@ -1,0 +1,12 @@
+$kind: http-request
+description: "Manager token cannot read owner audit metadata; expected 403."
+url: "{{baseUrl}}/api/v1/owner/audit-events"
+method: GET
+headers:
+  Authorization: "Bearer {{managerAccessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('manager audit 403', () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 5000

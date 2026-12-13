@@ -12,6 +12,7 @@ import { M03_POSTMAN_SERVICE_ID } from '../../src/database/fixtures/m03-postman-
 import { createLogger } from '../../src/logging/logger.js';
 import { createBookingsRouter } from '../../src/modules/bookings/bookings.routes.js';
 import { createAttendanceRouter } from '../../src/modules/attendance/attendance.routes.js';
+import { PrivateFileLifecycle } from '../../src/modules/attendance/private-file-lifecycle.js';
 import {
   BookingsService,
   type BookingClock
@@ -650,6 +651,16 @@ describe('bookings, scheduling, and job assignment integration', () => {
     const downloaded = await request(app).get(grant.body.data.url as string).set('Authorization', customerAuth);
     expect(downloaded.status).to.equal(200);
     expect(downloaded.body).to.deep.equal(image);
+    const expiredGrantId = nextId(), activeGrantId = nextId();
+    await database('photo_download_grants').insert([
+      { id: expiredGrantId, photo_id: photoId, user_id: customerIds[1], expires_at: new Date('2020-01-01T00:00:00Z'), created_at: new Date('2020-01-01T00:00:00Z') },
+      { id: activeGrantId, photo_id: photoId, user_id: customerIds[1], expires_at: new Date('2099-01-01T00:00:00Z'), created_at: new Date() }
+    ]);
+    const lifecycle = new PrivateFileLifecycle(database);
+    expect(await lifecycle.purgeExpiredGrants()).to.be.greaterThan(0);
+    expect(await database('photo_download_grants').where({ id: expiredGrantId }).first()).to.equal(undefined);
+    expect(await database('photo_download_grants').where({ id: activeGrantId }).first()).not.to.equal(undefined);
+    expect(await lifecycle.purgeExpiredGrants()).to.equal(0);
     const pending = await request(app).post(`/api/v1/jobs/${paid.jobId}/photos/upload-intents`).set('Authorization', cleanerAuth)
       .send({ kind: 'after', contentType: 'image/jpeg', sizeBytes: image.length, consentId: consent.body.data.id });
     expect(pending.status).to.equal(201);

@@ -54,6 +54,14 @@ migration that preserves financial history; the down migration is for isolated
 local/test recreation only. Recheck runtime account privileges and trigger
 behavior on production-equivalent MySQL before treating M05 as verified.
 
+M11 migration 012 adds a global expiry index to `photo_download_grants` and
+allows deletion only after the grant has expired, using a database trigger.
+Grant updates stay prohibited. Take a verified backup before applying it;
+review trigger replacement and index DDL on a staging copy. The down migration
+restores blanket no-delete behavior but cannot recreate already purged grants.
+Use a reviewed forward fix for deployed environments. Original photo bytes,
+consent and attendance remain untouched; their retention policy is still open.
+
 Test seeding deletes and recreates only the `test.fixture` metadata namespace and
 idempotently inserts conspicuously labelled M03 Postman records with fixed UUIDs.
 The fixture owner is disabled and cannot log in. The XAMPP setup script also creates

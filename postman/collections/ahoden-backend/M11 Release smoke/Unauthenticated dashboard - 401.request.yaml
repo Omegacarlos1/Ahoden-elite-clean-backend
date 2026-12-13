@@ -1,0 +1,10 @@
+$kind: http-request
+description: "M11 negative fixture; no token; expected 401."
+url: "{{baseUrl}}/api/v1/owner/dashboard?from={{from}}&to={{to}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 401', () => pm.response.to.have.status(401));
+    language: text/javascript
+order: 3000

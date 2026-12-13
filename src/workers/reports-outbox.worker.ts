@@ -10,6 +10,20 @@ export class ReportsOutboxWorker {
   constructor(private readonly db: Knex, private readonly adapter: NotificationAdapter = localNotificationAdapter,
     private readonly publish?: (recipientUserId: string, event: string, payload: unknown) => Promise<void>) {}
 
+  async enforceRetention(now = new Date(), limit = 100): Promise<{ reports: number; summaries: number }> {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error('Invalid retention batch size');
+    const cutoff = new Date(now);
+    cutoff.setUTCMonth(cutoff.getUTCMonth() - 8);
+    return this.db.transaction(async (tx) => {
+      const reports = await tx<{ id: string }>('report_requests').select('id').where('created_at', '<', cutoff).orderBy('created_at').limit(limit).forUpdate();
+      const summaries = await tx<{ id: string }>('delivery_outbox').select('id').where('event_type', 'weekly.summary').andWhere('created_at', '<', cutoff).orderBy('created_at').limit(limit).forUpdate();
+      if (reports.length) await tx('report_requests').whereIn('id', reports.map((row) => row.id)).delete();
+      if (summaries.length) await tx('delivery_outbox').whereIn('id', summaries.map((row) => row.id)).delete();
+      if (reports.length || summaries.length) await tx('audit_events').insert({ actor_user_id: null, action: 'retention.purged', entity_type: 'retention_batch', entity_id: randomUUID(), before_state: null, after_state: JSON.stringify({ reports: reports.length, summaries: summaries.length, cutoff: cutoff.toISOString() }), reason: 'Approved eight-month report retention', request_id: null });
+      return { reports: reports.length, summaries: summaries.length };
+    });
+  }
+
   async queueWeeklySummary(now = new Date()): Promise<number> {
     const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     end.setUTCDate(end.getUTCDate() - ((end.getUTCDay() + 6) % 7));

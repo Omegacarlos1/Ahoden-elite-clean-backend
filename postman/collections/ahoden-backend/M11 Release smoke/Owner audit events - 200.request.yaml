@@ -1,0 +1,13 @@
+$kind: http-request
+description: "Owner-only audit metadata, local role fixture; expected 200."
+url: "{{baseUrl}}/api/v1/owner/audit-events?page=1&pageSize=5"
+method: GET
+headers:
+  Authorization: "Bearer {{ownerAccessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('owner audit 200', () => pm.response.to.have.status(200));
+      pm.test('payload excluded', () => pm.response.json().data.forEach(row => pm.expect(row).not.to.have.property('after_state')));
+    language: text/javascript
+order: 4000

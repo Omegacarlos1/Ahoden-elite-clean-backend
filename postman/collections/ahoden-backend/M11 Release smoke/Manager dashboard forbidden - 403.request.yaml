@@ -1,0 +1,13 @@
+$kind: http-request
+description: "M11 negative fixture; manager token in managerAccessToken; expected 403."
+url: "{{baseUrl}}/api/v1/owner/dashboard?from={{from}}&to={{to}}"
+method: GET
+headers:
+  Authorization: "Bearer {{managerAccessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 403', () => pm.response.to.have.status(403));
+      pm.test('no financial data leaks', () => pm.expect(pm.response.text()).not.to.include('netRevenueMinor'));
+    language: text/javascript
+order: 2000
