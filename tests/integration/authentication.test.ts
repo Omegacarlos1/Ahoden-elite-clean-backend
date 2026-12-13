@@ -96,6 +96,15 @@ describe('authentication and authorization integration', () => {
   });
 
   it('commits audit records with changes and rejects audit mutation', async () => {
+    const ownerList = await request(app).get('/api/v1/owner/audit-events?pageSize=5').set('Authorization', `Bearer ${ownerAccess}`);
+    expect(ownerList.status).to.equal(200);
+    expect(ownerList.body.data.length).to.be.at.most(5);
+    expect(ownerList.body.data[0]).not.to.have.property('before_state');
+    expect(ownerList.headers['cache-control']).to.equal('private, no-store');
+    const otherCustomer = await request(app).post('/api/v1/auth/login').send({ email: 'customer-b@example.test', password: 'Strong password 2!' });
+    expect(otherCustomer.status).to.equal(200);
+    expect((await request(app).get('/api/v1/owner/audit-events').set('Authorization', `Bearer ${otherCustomer.body.accessToken as string}`)).status).to.equal(403);
+    expect((await request(app).get('/api/v1/owner/audit-events')).status).to.equal(401);
     const count = await database('audit_events').count<{ count: number }[]>({ count: '*' }); expect(Number(count[0]?.count)).to.be.greaterThan(3);
     let updateDenied = false; try { await database('audit_events').update({ action: 'tampered' }); } catch { updateDenied = true; } expect(updateDenied).to.equal(true);
     let deleteDenied = false; try { await database('audit_events').delete(); } catch { deleteDenied = true; } expect(deleteDenied).to.equal(true);

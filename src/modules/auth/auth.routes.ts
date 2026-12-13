@@ -11,6 +11,7 @@ import { createTotpSecret, decryptSecret, digest, encryptSecret, hashPassword, r
 import { createCatalogueRouter } from '../catalogue/catalogue.routes.js';
 import { createBookingsRouter } from '../bookings/bookings.routes.js';
 import { createAttendanceRouter } from '../attendance/attendance.routes.js';
+import { createAuditRouter } from '../audit/audit.routes.js';
 import { createPaymentsRouter } from '../payments/payments.routes.js';
 import { createHoursRouter } from '../payroll/hours.routes.js';
 import { createFeedbackRouter } from '../feedback/feedback.routes.js';
@@ -121,6 +122,7 @@ export function createAuthRouter(database: Knex, environment: Environment, deliv
   router.use(createCatalogueRouter(database, environment));
   router.use(createBookingsRouter(database, environment));
   router.use(createAttendanceRouter(database, environment));
+  router.use(createAuditRouter(database, environment));
   router.use(createHoursRouter(database, environment));
   router.use(createFeedbackRouter(database, environment));
   router.use(createInventoryRouter(database, environment));

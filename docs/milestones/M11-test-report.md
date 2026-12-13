@@ -13,19 +13,20 @@
 | `npm run build` | 0 after fix | Build pass | Local |
 | `npm run test:unit` | 0 after timeout adjustment | 38 pass, 0 fail; two earlier runs had 37 pass, 1 startup timeout | Local |
 | `npm run test:api` | 0 | 12 pass, 0 fail | Local |
-| `npm run test:integration` | 0 | 62 pass, 0 fail; guarded reset applied 11 fresh migrations | XAMPP MariaDB |
+| `npm run test:integration` | 0 | 62 pass, 0 fail; guarded reset applied 12 fresh migrations, including grant lifecycle and owner audit API checks | XAMPP MariaDB |
 | `npm audit --json` | 1 | Registry advisory endpoint error; no current vulnerability result | Restricted network |
 | `npm audit --audit-level=high` (escalated) | 1 before fix | 1 critical, 11 moderate in development tree | npm advisory service |
 | `npm audit fix` (escalated) | 1 | Critical removed; ten moderate remain; transitive lockfile updated | npm advisory service |
 | `npm audit --audit-level=high --omit=dev` | 0 | Zero production vulnerabilities | npm advisory service |
-| `gh run list --branch feature/B11-release-hardening-recovery-handover --limit 3 --json databaseId,status,conclusion,headSha,url` | 0 | MySQL 8.4 run 49124691208 passed prior M11 head | GitHub Actions |
-| M11 MySQL 8.4 upgrade | Pending new CI run | CI upgrade script added; not yet observed passing | CI |
-| Isolated backup restore and integrity | Pending new CI run | Disposable MySQL 8.4 logical restore added; staging drill still blocked | CI/staging |
+| `$audit = npm audit --audit-level=high --json \| ConvertFrom-Json; Write-Output "exit=$LASTEXITCODE"; $audit.metadata.vulnerabilities \| ConvertTo-Json -Compress` | 0 | 0 critical, 0 high, 10 moderate, 0 low | npm advisory service |
+| `gh run view 49126020428 --json conclusion,status,jobs` | 0 | MySQL 8.4 fresh 11 migrations, 010→011 upgrade and isolated restore passed at earlier M11 head | GitHub Actions |
+| M11 MySQL 8.4 upgrade | Pending current-head CI run | Migration 012 and 011→012 CI upgrade script added | CI |
+| Isolated backup restore and integrity | Passed on earlier head; pending current-head CI | Disposable MySQL 8.4 logical restore compares counts and ledger sum; staging encrypted-backup drill still blocked | CI/staging |
 | Staging load test | Not run | Targets unapproved; staging unavailable | Staging |
 | `npm run test:postman -- --env-var baseUrl=http://127.0.0.1:3011 --no-report-events` | 0 | 21 requests, 40 assertions, 0 failures; M01–M04 | Local API + MariaDB |
 | Complete M01–M10 Postman journey | Not run | Manual provider/role fixtures unavailable | Local/staging |
 | `node scripts/load/local-rehearsal.mjs` | 0 | 13 workers, 10 s: `/health` 7,792 requests, p95 10.1 ms; `/ready` 7,793 requests, p95 16.7 ms; 0 errors | Loopback API + MariaDB; pre-TS version of same script |
-| `postman collection lint postman/collections/ahoden-backend` | 0 | 77 scanned, 0 issues | Local |
+| `postman collection lint postman/collections/ahoden-backend` | 0 | 79 scanned, 0 issues | Local |
 | `postman environment lint postman/Ahoden_Local.environment.json --fail-severity warning` | 0 | 1 scanned, 0 issues | Local |
 | `postman spec lint openapi/openapi.yaml` | 0 | No local issues; remote governance unavailable | Local |
 
@@ -35,8 +36,8 @@ The first typecheck found a Knex generic overload error in the retention query; 
 
 ## Fixtures, migrations and rollback/forward-fix
 
-Integration reset was guarded to the test database. The retention test inserted labelled old/recent report and summary rows, verified only old rows were removed, and counted the audit event. No M11 migration exists. The purge is irreversible for rows after commit; restore requires an isolated verified backup and reviewed data reconciliation. Production execution remains disabled.
+Integration reset was guarded to the test database. The retention test inserted labelled old/recent report and summary rows, verified only old rows were removed, and counted the audit event. Migration 012 adds a grant-expiry index and constrained delete trigger; a real-DB test verifies expired grants are removed and active grants remain. The purge is irreversible for rows after commit; restore requires an isolated verified backup and reviewed data reconciliation. Production execution remains disabled.
 
 ## Postman and provider evidence
 
-M11 samples include an owner 200 dashboard, manager 403, and unauthenticated 401. `/health` and `/ready` are in the existing M01 folder. These are samples until run with local role tokens; they are not a complete smoke result. Existing M05 Paystack manual evidence covers some MoMo/refund/webhook cases, but sandbox card, decline and abandoned-payment evidence remain absent. External storage and notification provider checks remain blocked.
+M11 samples include an owner 200 dashboard, manager 403, unauthenticated 401, and owner/manager audit checks. `/health` and `/ready` are in the existing M01 folder. The CI pipeline now generates short-lived test-only role tokens and runs the M11 folder; its result is pending. Existing M05 Paystack manual evidence covers some MoMo/refund/webhook cases, but sandbox card, decline and abandoned-payment evidence remain absent. External storage and notification provider checks remain blocked.
