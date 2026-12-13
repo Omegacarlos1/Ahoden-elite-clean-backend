@@ -66,6 +66,22 @@ jobs:
       - run: npm run test:api
       - run: npm run db:test:reset
       - run: npm run test:integration
+      - name: Upgrade isolated MySQL 8.4 schema from migration 010 to 011
+        run: |
+          mysql --protocol=tcp -h 127.0.0.1 -u root -e 'CREATE DATABASE ahoden_elite_clean_upgrade CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+          CI_UPGRADE_DATABASE_URL=mysql://root@127.0.0.1:3306/ahoden_elite_clean_upgrade node dist/scripts/database/verify-ci-upgrade.js
+      - name: Restore isolated MySQL 8.4 backup and compare critical data
+        run: |
+          set -euo pipefail
+          mysql --protocol=tcp -h 127.0.0.1 -u root -e 'CREATE DATABASE ahoden_elite_clean_restore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+          mysqldump --protocol=tcp -h 127.0.0.1 -u root --single-transaction --routines --triggers --set-gtid-purged=OFF ahoden_elite_clean_test > /tmp/ahoden-ci-backup.sql
+          mysql --protocol=tcp -h 127.0.0.1 -u root ahoden_elite_clean_restore < /tmp/ahoden-ci-backup.sql
+          query="SELECT (SELECT COUNT(*) FROM users), (SELECT COUNT(*) FROM bookings), (SELECT COUNT(*) FROM audit_events), (SELECT COUNT(*) FROM payment_history), (SELECT COALESCE(SUM(amount_minor),0) FROM payment_history), (SELECT COUNT(*) FROM report_requests), (SELECT COUNT(*) FROM knex_migrations)"
+          source_counts=$(mysql --protocol=tcp -h 127.0.0.1 -u root -N ahoden_elite_clean_test -e "$query")
+          restored_counts=$(mysql --protocol=tcp -h 127.0.0.1 -u root -N ahoden_elite_clean_restore -e "$query")
+          test "$source_counts" = "$restored_counts"
+          test "$(mysql --protocol=tcp -h 127.0.0.1 -u root -N ahoden_elite_clean_restore -e 'SELECT COUNT(*) FROM knex_migrations')" = '11'
+          echo 'Isolated restore counts and ledger total match source.'
       - name: Run local Postman smoke folder
         run: |
           npm start > server.log 2>&1 &

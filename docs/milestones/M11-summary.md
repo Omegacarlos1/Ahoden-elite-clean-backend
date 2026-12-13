@@ -13,11 +13,11 @@
 | Critical SQL regressions | `npm run test:integration`: fresh 11 migrations and 62 tests including auth, payment, booking, photo, reports and retention | Pass on local MariaDB; MySQL 8.4 M11 pending |
 | Report retention | Integration test verifies old artifacts removed, recent retained, duplicate run no-op, one audit event | Pass locally |
 | Authorization and upload security | Existing integration covers role/ownership, consent, image validation, verified completion and cross-customer access | Local regression pass; external storage pending |
-| Fresh and upgrade MySQL migration | Fresh local MariaDB reset only; no M11 MySQL 8.4 run or upgrade restore | Blocked |
+| Fresh and upgrade MySQL migration | MySQL 8.4 CI run 49124691208 passed fresh migration/regression; new CI upgrade drill awaits its run | Fresh pass; upgrade pending |
 | Backup restore and integrity | Isolated restore procedure documented; no M11 drill executed | Blocked |
-| Dependency security | npm advisory lookup unavailable; prior M10 report recorded one critical development-tree advisory | Blocked; no risk acceptance |
-| Staging workload | Proposed workload and targets documented, not agreed or executed | Blocked |
-| Postman journey | M01–M04 automated suite and M11 local samples available; complete M01–M10 smoke not run | Blocked |
+| Dependency security | Current `npm audit` found one critical development-tree advisory; `npm audit fix` updated transitive lockfile packages to remove critical/high findings, leaving ten moderate advisories | High/critical remediation pending final CI confirmation |
+| Staging workload | Recommended workload and targets documented; client confirmed no staging exists. Loopback health/readiness rehearsal is diagnostic only | Staging blocked |
+| Postman journey | Local M01–M04 automated suite passed 21 requests and 40 assertions; complete M01–M10 manual/provider flow not run | Partial |
 
 ## Implementation and API/schema changes
 
