@@ -73,6 +73,10 @@ labelled M03 fixture records; it does not delete or reset development data. It i
 guarded to `NODE_ENV=development`, an explicitly allowed host, and a database name
 ending in `_dev`, and it rejects a target matching `PRODUCTION_DATABASE_URL`.
 
+### M12 migration 013
+
+Migration `202612150013_customer_self_service` adds address soft deletion, customer notifications, contact submissions and a customer email outbox. Back up the target database before an upgrade; MySQL DDL is not fully transactional. Review the backup and migration credentials before `npm run db:migrate`. Previously applied migrations are unchanged. Existing addresses remain active because `deleted_at` defaults to null. A rollback drops M12 notification/contact/outbox records and the address deletion marker, so use a reviewed forward fix if those records contain meaningful data. The local development database applied migration batches including 012 and 013 on 15 December 2026; the isolated test database applied all 13 fresh migrations. MySQL 8.4 GitHub Actions run 49638464536 passed the fresh and 001–011 to 013 upgrade paths.
+
 MySQL servers with binary logging require a database administrator to enable
 `log_bin_trust_function_creators` for the reviewed migration account (or to
 install the triggers using an appropriately controlled administrative process).

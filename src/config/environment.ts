@@ -32,6 +32,10 @@ const environmentSchema = z
     ,PAYSTACK_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional()
     ,PAYMENT_MERCHANT_CONTEXT: z.string().min(1).optional()
     ,PAYMENTS_PRODUCTION_ENABLED: z.enum(['true', 'false']).default('false')
+    ,CUSTOMER_EMAIL_DELIVERY_ENABLED: z.enum(['true', 'false']).default('false')
+    ,RESEND_API_KEY: z.string().min(1).optional()
+    ,EMAIL_FROM: z.string().email().optional()
+    ,CONTACT_INBOX: z.string().email().optional()
   })
   .superRefine((value, context) => {
     for (const [field, candidate] of [
@@ -71,6 +75,9 @@ const environmentSchema = z
     if (value.PAYMENT_PROVIDER === 'paystack' && (!value.PAYSTACK_SECRET_KEY || !value.PAYMENT_MERCHANT_CONTEXT)) {
       context.addIssue({ code: 'custom', path: ['PAYSTACK_SECRET_KEY'], message: 'Paystack secret and merchant context are required' });
     }
+    if (value.CUSTOMER_EMAIL_DELIVERY_ENABLED === 'true' && (!value.RESEND_API_KEY || !value.EMAIL_FROM || !value.CONTACT_INBOX || value.NODE_ENV === 'test')) {
+      context.addIssue({ code: 'custom', path: ['CUSTOMER_EMAIL_DELIVERY_ENABLED'], message: 'email delivery requires Resend credentials, sender, inbox, and a non-test environment' });
+    }
   });
 
 export interface Environment {
@@ -99,6 +106,10 @@ export interface Environment {
   paystackWebhookSecret?: string;
   paymentMerchantContext?: string;
   paymentsProductionEnabled: boolean;
+  customerEmailDeliveryEnabled: boolean;
+  resendApiKey?: string;
+  emailFrom?: string;
+  contactInbox?: string;
 }
 
 export class ConfigurationError extends Error {
@@ -162,6 +173,10 @@ export function loadEnvironment(source: NodeJS.ProcessEnv = process.env): Enviro
     ...(parsed.PAYSTACK_WEBHOOK_SECRET === undefined ? {} : { paystackWebhookSecret: parsed.PAYSTACK_WEBHOOK_SECRET }),
     ...(parsed.PAYMENT_MERCHANT_CONTEXT === undefined ? {} : { paymentMerchantContext: parsed.PAYMENT_MERCHANT_CONTEXT })
     ,paymentsProductionEnabled: parsed.PAYMENTS_PRODUCTION_ENABLED === 'true'
+    ,customerEmailDeliveryEnabled: parsed.CUSTOMER_EMAIL_DELIVERY_ENABLED === 'true'
+    ,...(parsed.RESEND_API_KEY === undefined ? {} : { resendApiKey: parsed.RESEND_API_KEY })
+    ,...(parsed.EMAIL_FROM === undefined ? {} : { emailFrom: parsed.EMAIL_FROM })
+    ,...(parsed.CONTACT_INBOX === undefined ? {} : { contactInbox: parsed.CONTACT_INBOX })
   };
 }
 

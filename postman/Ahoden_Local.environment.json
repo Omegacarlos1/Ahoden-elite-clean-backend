@@ -71,6 +71,12 @@
     { "key": "equipmentId", "value": "", "enabled": true, "type": "default" },
     { "key": "m09UsageKey", "value": "", "enabled": true, "type": "default" },
     { "key": "reportId", "value": "", "enabled": true, "type": "default" }
+    ,{ "key": "addressId", "value": "", "enabled": true, "type": "default" }
+    ,{ "key": "availabilityFrom", "value": "2099-01-01T00:00:00.000Z", "enabled": true, "type": "default" }
+    ,{ "key": "availabilityTo", "value": "2099-01-03T00:00:00.000Z", "enabled": true, "type": "default" }
+    ,{ "key": "bookingId", "value": "", "enabled": true, "type": "default" }
+    ,{ "key": "newQuoteId", "value": "", "enabled": true, "type": "default" }
+    ,{ "key": "otherCustomerQuoteId", "value": "", "enabled": true, "type": "default" }
     ,{ "key": "ownerAccessToken", "value": "", "enabled": true, "type": "secret" }
     ,{ "key": "managerAccessToken", "value": "", "enabled": true, "type": "secret" }
   ],

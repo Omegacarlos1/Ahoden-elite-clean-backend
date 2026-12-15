@@ -24,6 +24,7 @@ export function testEnvironment(overrides: Partial<Environment> = {}): Environme
     catalogueProductionActivationEnabled: false,
     paymentProvider: 'fake',
     paymentsProductionEnabled: false,
+    customerEmailDeliveryEnabled: false,
     ...overrides
   };
 }

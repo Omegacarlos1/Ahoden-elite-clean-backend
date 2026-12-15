@@ -17,6 +17,7 @@ import { createHoursRouter } from '../payroll/hours.routes.js';
 import { createFeedbackRouter } from '../feedback/feedback.routes.js';
 import { createInventoryRouter } from '../inventory/inventory.routes.js';
 import { createReportsRouter } from '../reports/reports.routes.js';
+import { createCustomerRouter } from '../customer-self-service/customer.routes.js';
 import type { PaymentProvider } from '../payments/payment-provider.js';
 
 type Role = 'customer' | 'cleaner' | 'manager' | 'admin' | 'owner';
@@ -120,6 +121,7 @@ export function createAuthRouter(database: Knex, environment: Environment, deliv
   router.patch('/users/:id/security', async (request, response, next) => { try { const actor = await requireOwner(request); if (actor.id === request.params.id) throw new AppError(409, 'SELF_CHANGE_DENIED', 'Owner cannot change their own role or status here.'); const body = z.object({ role: z.enum(['customer', 'cleaner', 'manager', 'admin']).optional(), status: z.enum(['active', 'disabled']).optional(), reason: z.string().min(3).max(255) }).strict().refine((v) => v.role !== undefined || v.status !== undefined).parse(request.body); await database.transaction(async (tx) => { const target = await tx<UserRow>('users').where({ id: request.params.id }).forUpdate().first(); if (target === undefined || target.role === 'owner') throw new AppError(404, 'NOT_FOUND', 'User was not found.'); const changes = { ...(body.role === undefined ? {} : { role: body.role }), ...(body.status === undefined ? {} : { status: body.status }), updated_at: tx.fn.now() }; await tx('users').where({ id: target.id }).update(changes); await tx('auth_sessions').where({ user_id: target.id }).whereNull('revoked_at').update({ revoked_at: tx.fn.now() }); await audit(tx, request, 'user.security_changed', 'user', target.id, actor.id, { role: target.role, status: target.status }, { role: body.role ?? target.role, status: body.status ?? target.status }, body.reason); }); response.status(204).send(); } catch (error) { next(error); } });
 
   router.use(createCatalogueRouter(database, environment));
+  router.use(createCustomerRouter(database, environment));
   router.use(createBookingsRouter(database, environment));
   router.use(createAttendanceRouter(database, environment));
   router.use(createAuditRouter(database, environment));
