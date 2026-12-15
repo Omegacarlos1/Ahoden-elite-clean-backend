@@ -5,7 +5,7 @@
 - Status: **IMPLEMENTED WITH BLOCKED VERIFICATION** (15 December 2026)
 - Branch: `feature/B12-customer-self-service`
 - PRD mapping: 3; 4.1 customer booking, contact and confirmations; 4.9 personal data and security; 6 email integration; 8 QA.
-- Prerequisites: M11 remains technically blocked. No client acceptance or production activation is inferred.
+- Prerequisites: M11 remains technically blocked. The client approved the M12 handoff on 15 December 2026; production activation is not authorized.
 
 ## Acceptance evidence
 
@@ -36,7 +36,9 @@ Existing unrelated working-tree changes in README, package, connection, server a
 
 ## Postman and manual checks
 
-OpenAPI and the repository Postman collection/environment were updated. The user prefers hand-created requests; see `docs/postman/M12-manual-customer-self-service.md` for the exact folder names, bodies, expected statuses and negative cases. No manual M12 Postman results have been supplied yet.
+OpenAPI and the repository Postman collection/environment were updated. The user prefers hand-created requests; see `docs/postman/M12-manual-customer-self-service.md` for the exact folder names, bodies, expected statuses and negative cases. No complete manual M12 Postman result log has been supplied.
+
+The client approved M12 on 15 December 2026 after discussing individual manual requests. No complete request-by-request result log was supplied. Approval does not resolve the blocked provider, manual evidence, or M11 prerequisite gates, and does not authorize production sending, deployment, or merging.
 
 ## Next milestone prompt
 

@@ -28,7 +28,8 @@ Run 49638464536 passed all CI steps on MySQL 8.4: fresh 13-migration setup, unit
 ## Blocked and unrun checks
 
 - Resend sandbox/send, delivery receipt, bounce and actual inbox checks: blocked on provider selection, credentials, verified sender and receiving inbox.
-- M12 manual Postman results: user has not tested the new requests yet.
+- M12 manual Postman results: individual screenshots were shared, but a complete request-by-request result log has not been supplied.
+- The client approved the M12 handoff on 15 December 2026, but no complete M12 manual result log or pass/fail count was supplied. Individual screenshots and questions are not counted as a complete suite.
 - Production contact and customer email activation: disabled and not authorized.
 - M11 technical prerequisite: remains blocked independently of M12 local checks.
 
