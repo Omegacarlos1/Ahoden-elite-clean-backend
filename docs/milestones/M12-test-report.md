@@ -2,7 +2,7 @@
 
 ## Status and environment
 
-Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. Windows local XAMPP MariaDB 10.4.32, Node.js v24.19.0, npm 11.17.0. The production target is MySQL 8.4; this local run does not verify it. No real customer messages or provider calls were made.
+Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. Windows local XAMPP MariaDB 10.4.32, Node.js v24.19.0, npm 11.17.0. GitHub Actions independently verified MySQL 8.4. No real customer messages or provider calls were made.
 
 ## Actual commands and results
 
@@ -21,12 +21,12 @@ Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. Windows local XAMPP MariaDB 1
 
 Initial `npm run db:test:reset` exited 1 because local MariaDB was stopped (`ECONNREFUSED 127.0.0.1:3306`). XAMPP MariaDB was started; the same command then passed. An initial typecheck and lint run found strict Knex typings in new files; those were corrected and both checks passed. The final 68-test cumulative integration run passed after the booking notification assertion was added.
 
-MySQL 8.4 GitHub Actions run 49636664749 passed lint, typecheck, build, unit, API and cumulative integration, then failed in the isolated upgrade drill because its script still expected only migration 012. The drill now checks both pending migrations 012 and 013 and their schema objects; rerun evidence is pending.
-Run 49637695975 passed the upgraded 001–011 to 013 drill and the same core checks, then failed at an older restore assertion expecting 12 migrations. The restore gate now expects 13; another CI run is pending.
+MySQL 8.4 GitHub Actions run 49636664749 passed lint, typecheck, build, unit, API and cumulative integration, then failed in the isolated upgrade drill because its script still expected only migration 012. The drill now checks both pending migrations 012 and 013 and their schema objects.
+Run 49637695975 passed the upgraded 001–011 to 013 drill and the same core checks, then failed at an older restore assertion expecting 12 migrations. The restore gate now expects 13.
+Run 49638464536 passed all CI steps on MySQL 8.4: fresh 13-migration setup, unit/API/cumulative integration, 001–011 to 013 upgrade, isolated restore, runtime audit-grant denial and existing M01–M05/M11 Postman smoke. This run did not execute the M12 manual Postman folder or call Resend.
 
 ## Blocked and unrun checks
 
-- MySQL 8.4 fresh/upgrade migration and integration CI: not run for M12.
 - Resend sandbox/send, delivery receipt, bounce and actual inbox checks: blocked on provider selection, credentials, verified sender and receiving inbox.
 - M12 manual Postman results: user has not tested the new requests yet.
 - Production contact and customer email activation: disabled and not authorized.
