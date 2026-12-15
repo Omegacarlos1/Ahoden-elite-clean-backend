@@ -66,7 +66,7 @@ jobs:
       - run: npm run test:api
       - run: npm run db:test:reset
       - run: npm run test:integration
-      - name: Upgrade isolated MySQL 8.4 schema from migration 011 to 012
+      - name: Upgrade isolated MySQL 8.4 schema from migration 011 to 013
         run: |
           mysql --protocol=tcp -h 127.0.0.1 -u root -e 'CREATE DATABASE ahoden_elite_clean_upgrade CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
           CI_UPGRADE_DATABASE_URL=mysql://root@127.0.0.1:3306/ahoden_elite_clean_upgrade node dist/scripts/database/verify-ci-upgrade.js
