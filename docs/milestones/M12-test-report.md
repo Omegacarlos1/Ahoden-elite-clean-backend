@@ -22,6 +22,7 @@ Status: **IMPLEMENTED WITH BLOCKED VERIFICATION**. Windows local XAMPP MariaDB 1
 Initial `npm run db:test:reset` exited 1 because local MariaDB was stopped (`ECONNREFUSED 127.0.0.1:3306`). XAMPP MariaDB was started; the same command then passed. An initial typecheck and lint run found strict Knex typings in new files; those were corrected and both checks passed. The final 68-test cumulative integration run passed after the booking notification assertion was added.
 
 MySQL 8.4 GitHub Actions run 49636664749 passed lint, typecheck, build, unit, API and cumulative integration, then failed in the isolated upgrade drill because its script still expected only migration 012. The drill now checks both pending migrations 012 and 013 and their schema objects; rerun evidence is pending.
+Run 49637695975 passed the upgraded 001–011 to 013 drill and the same core checks, then failed at an older restore assertion expecting 12 migrations. The restore gate now expects 13; another CI run is pending.
 
 ## Blocked and unrun checks
 

@@ -80,7 +80,7 @@ jobs:
           source_counts=$(mysql --protocol=tcp -h 127.0.0.1 -u root -N ahoden_elite_clean_test -e "$query")
           restored_counts=$(mysql --protocol=tcp -h 127.0.0.1 -u root -N ahoden_elite_clean_restore -e "$query")
           test "$source_counts" = "$restored_counts"
-          test "$(mysql --protocol=tcp -h 127.0.0.1 -u root -N ahoden_elite_clean_restore -e 'SELECT COUNT(*) FROM knex_migrations')" = '12'
+          test "$(mysql --protocol=tcp -h 127.0.0.1 -u root -N ahoden_elite_clean_restore -e 'SELECT COUNT(*) FROM knex_migrations')" = '13'
           echo 'Isolated restore counts and ledger total match source.'
       - name: Verify runtime principal cannot mutate audits
         run: |
