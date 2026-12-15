@@ -270,6 +270,10 @@ describe('bookings, scheduling, and job assignment integration', () => {
     expect(reused.body.error.code).to.equal('IDEMPOTENCY_KEY_REUSED');
     const count = await database('bookings').where({ initial_quote_id: quoteId }).count<{ count: number }[]>({ count: '*' });
     expect(Number(count[0]?.count)).to.equal(1);
+    const notices = await database('customer_notifications').where({ booking_id: firstBookingId, customer_user_id: customerIds[0] });
+    expect(notices).to.have.length(1);
+    expect(notices[0]?.event_type).to.equal('booking.created');
+    expect(await database('customer_email_outbox').where({ customer_user_id: customerIds[0], kind: 'booking_notice' }).count<{ count: number }[]>({ count: '*' }).then((rows) => Number(rows[0]?.count))).to.equal(1);
   });
 
   it('returns customer history and conceals cross-customer bookings', async () => {

@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Ahoden Elite Clean API
-  version: 0.11.0
-  description: M11 adds a nonproduction retention batch for owner PDFs and weekly summaries. Public health/readiness and owner dashboard contracts remain unchanged; production release gates remain closed.
+  version: 0.12.0
+  description: M12 adds customer profile, address, availability, notification and contact operations. External email delivery and production contact submission remain gated.
 servers:
   - url: http://127.0.0.1:3000
     description: Local XAMPP development
@@ -24,7 +24,91 @@ tags:
   - name: Equipment
   - name: Reports
   - name: Audit
+  - name: Customer self service
 paths:
+  /api/v1/addresses/{addressId}:
+    parameters:
+      - { name: addressId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [Addresses]
+      security: [{ bearerAuth: [] }]
+      summary: Update an owned address; existing quote snapshots remain unchanged
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                label: { type: string, minLength: 1, maxLength: 80 }
+                addressLine1: { type: string, minLength: 5, maxLength: 255 }
+                addressLine2: { type: [string, 'null'], maxLength: 255 }
+                locality: { type: string, minLength: 2, maxLength: 120 }
+                region: { type: string, minLength: 2, maxLength: 120 }
+                postalCode: { type: [string, 'null'], maxLength: 30 }
+      responses:
+        '200': { description: Updated address }
+        '400': { description: Invalid input }
+        '404': { description: Address missing or owned by another customer }
+    delete:
+      tags: [Addresses]
+      security: [{ bearerAuth: [] }]
+      summary: Soft delete an owned address; prior bookings and quotes retain history
+      responses:
+        '204': { description: Address removed from future selection }
+        '404': { description: Address missing or owned by another customer }
+  /api/v1/appointments/availability:
+    get:
+      tags: [Availability]
+      security: [{ bearerAuth: [] }]
+      summary: List currently free capacity slots for an owned address and active service
+      description: Advisory read only. Quote creation and booking still recheck capacity and policy. Range must be future and at most 31 days.
+      parameters:
+        - { name: serviceId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: addressId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        '200': { description: Slots with start/end time and remaining capacity }
+        '400': { description: Invalid range or query }
+        '404': { description: Service or address missing or unavailable }
+  /api/v1/notifications:
+    get:
+      tags: [Customer self service]
+      security: [{ bearerAuth: [] }]
+      summary: List the authenticated customer's in-app notifications
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200': { description: Customer-owned notifications ordered newest first }
+        '401': { description: Authentication required }
+        '403': { description: Customer role required }
+  /api/v1/contact:
+    post:
+      tags: [Customer self service]
+      summary: Store a public contact submission for later delivery
+      description: Nonproduction only until the provider, inbox, sender domain and privacy policy are approved. Email delivery is disabled by default.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, email, subject, message]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120 }
+                email: { type: string, format: email, maxLength: 254 }
+                subject: { type: string, minLength: 3, maxLength: 160 }
+                message: { type: string, minLength: 10, maxLength: 4000 }
+      responses:
+        '202': { description: Submission stored; email delivery may still be pending }
+        '400': { description: Invalid input }
+        '429': { description: Rate limit exceeded }
+        '503': { description: Production contact delivery disabled }
   /api/v1/owner/audit-events:
     get:
       tags: [Audit]
@@ -714,6 +798,24 @@ paths:
       responses:
         '200': { description: Current user }
         '401': { description: 'Missing, invalid, disabled, or stale-role token' }
+    patch:
+      tags: [Customer self service]
+      security: [{ bearerAuth: [] }]
+      summary: Update the authenticated customer's display name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [displayName]
+              properties: { displayName: { type: string, minLength: 2, maxLength: 120 } }
+      responses:
+        '200': { description: Updated public user }
+        '400': { description: Invalid input }
+        '401': { description: Authentication required }
+        '403': { description: Customer role required }
   /api/v1/auth/password-reset/request:
     post:
       tags: [Authentication]

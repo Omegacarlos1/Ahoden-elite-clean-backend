@@ -226,6 +226,15 @@ export class BookingsService {
           starts_at: startsAt,
           ends_at: endsAt
         });
+        await transaction('customer_notifications').insert({
+          id: randomUUID(),
+          customer_user_id: actor.id,
+          event_type: 'booking.created',
+          title: 'Booking created',
+          body: 'Your booking is awaiting payment.',
+          booking_id: bookingId
+        });
+        await transaction('customer_email_outbox').insert({ id: randomUUID(), kind: 'booking_notice', customer_user_id: actor.id });
         await appendAuditEvent(transaction, request, {
           action: 'booking.created',
           entityType: 'booking',

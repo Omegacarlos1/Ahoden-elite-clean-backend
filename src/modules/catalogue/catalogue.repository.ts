@@ -42,6 +42,7 @@ export interface AddressRow {
   region: string;
   region_normalized: string;
   postal_code: string | null;
+  deleted_at: Date | null;
 }
 
 export interface CapacitySlotRow {
@@ -143,12 +144,14 @@ export class CatalogueRepository {
   public addressById(executor: DatabaseExecutor, id: string, customerId: string) {
     return executor<AddressRow>('customer_addresses')
       .where({ id, customer_user_id: customerId })
+      .whereNull('deleted_at')
       .first();
   }
 
   public listAddresses(customerId: string): Promise<AddressRow[]> {
     return this.database<AddressRow>('customer_addresses')
       .where({ customer_user_id: customerId })
+      .whereNull('deleted_at')
       .orderBy('created_at', 'desc');
   }
 

@@ -13,6 +13,7 @@ import { resolvePaymentProvider } from './modules/payments/payments.routes.js';
 import { PaymentsService } from './modules/payments/payments.service.js';
 import { attachSocketServer } from './realtime/socket-server.js';
 import { ReportsOutboxWorker, localNotificationAdapter } from './workers/reports-outbox.worker.js';
+import { CustomerEmailWorker, ResendEmailAdapter } from './workers/customer-email.worker.js';
 
 function start(): void {
   loadDotenvFiles();
@@ -38,6 +39,13 @@ function start(): void {
       .finally(() => { reportsBusy = false; });
   }, 60_000);
   reportsTimer?.unref();
+  const customerEmailWorker = environment.customerEmailDeliveryEnabled && environment.nodeEnv !== 'production'
+    ? new CustomerEmailWorker(database, new ResendEmailAdapter(environment.resendApiKey!, environment.emailFrom!), environment.contactInbox!)
+    : undefined;
+  const customerEmailTimer = customerEmailWorker === undefined ? undefined : setInterval(() => {
+    void customerEmailWorker.process().catch((error: unknown) => logger.warn({ err: error }, 'Customer email worker failed'));
+  }, 60_000);
+  customerEmailTimer?.unref();
   let reconciliationBusy = false;
   const reconciliationTimer = paymentProvider === undefined ? undefined : setInterval(() => {
     if (reconciliationBusy) return;
@@ -52,6 +60,7 @@ function start(): void {
   const shutdown = (signal: NodeJS.Signals): void => {
     if (reconciliationTimer !== undefined) clearInterval(reconciliationTimer);
     if (reportsTimer !== undefined) clearInterval(reportsTimer);
+    if (customerEmailTimer !== undefined) clearInterval(customerEmailTimer);
     logger.info({ signal }, 'Shutdown requested');
     if (realtime) void realtime.close();
     server.close((serverError) => {
