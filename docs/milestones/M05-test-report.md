@@ -79,3 +79,7 @@ Migration 005 is additive and installed append-only payment history. Local test 
 ## Next milestone prompt
 
 The full M06 prompt is in `docs/prompts/M06.md` and copied in `M05-summary.md`. M06 has not started.
+
+## F06 local return URL follow-up, 16 December 2026
+
+User-provided browser evidence showed HTTP 400 `VALIDATION_ERROR` on `returnUrl` when the local frontend submitted `http://localhost:5173/booking/{id}/payment`. The backend route accepted only HTTPS or HTTP 127.0.0.1. The user authorized a backend development-only fix. Unit tests now cover the exact configured local origin, wrong port, lookalike host, and production HTTPS/origin restrictions. A real-database integration case covers rejected and accepted local origins with one persisted attempt. Local environment has no `.env.test.local` target, so the database integration case was not executed locally. GitHub Actions MySQL 8.4 [run 49846237359](https://github.com/Omegacarlos1/Ahoden-elite-clean-backend/actions/runs/49846237359) and [run 49846330357](https://github.com/Omegacarlos1/Ahoden-elite-clean-backend/actions/runs/49846330357) passed with the integration case. Local `npm ci`, lint, typecheck, build, 38 unit tests and 12 API tests passed. No provider sandbox payment was created by these tests. No schema migration or production payment activation is involved.
