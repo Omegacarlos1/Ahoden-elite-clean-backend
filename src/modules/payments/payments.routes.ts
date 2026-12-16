@@ -11,7 +11,15 @@ import { PaymentsService } from './payments.service.js';
 const uuid = z.string().uuid();
 const reason = z.string().trim().min(3).max(255);
 const amountMinor = z.number().int().positive().safe();
-const attemptBody = z.object({ method: z.enum(['momo', 'card']), returnUrl: z.url().refine((url) => url.startsWith('https://') || url.startsWith('http://127.0.0.1:')) }).strict();
+const attemptBody = z.object({ method: z.enum(['momo', 'card']), returnUrl: z.url() }).strict();
+export function paymentReturnUrlAllowed(value: string, environment: Pick<Environment, 'nodeEnv' | 'corsOrigins'>): boolean {
+  const url = new URL(value);
+  if (url.username || url.password || url.hash) return false;
+  const configuredOrigin = environment.corsOrigins.includes(url.origin);
+  if (environment.nodeEnv === 'production') return url.protocol === 'https:' && configuredOrigin;
+  if (url.protocol === 'https:') return true;
+  return url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname) && configuredOrigin;
+}
 const adjustmentBody = z.object({ amountMinor, reason }).strict();
 const reviewBody = z.object({ approve: z.boolean() }).strict();
 const asyncRoute = (handler: RequestHandler): RequestHandler => (request, response, next) => { Promise.resolve(handler(request, response, next)).catch(next); };
@@ -52,7 +60,7 @@ export function createPaymentsRouter(database: Knex, environment: Environment, o
     const actor = await auth.requireCustomer(req);
     const key = idempotencyKey(req);
     const body = attemptBody.parse(req.body);
-    if (environment.nodeEnv === 'production' && !environment.corsOrigins.includes(new URL(body.returnUrl).origin)) {
+    if (!paymentReturnUrlAllowed(body.returnUrl, environment)) {
       throw new AppError(400, 'RETURN_URL_NOT_ALLOWED', 'The payment return URL is not allowed.');
     }
     res.status(201).json({ data: await service.createAttempt(req, actor, uuid.parse(req.params.bookingId), key, body.method, body.returnUrl) });

@@ -39,7 +39,7 @@ https://<stable-staging-host>/api/v1/payments/webhooks/paystack
 
 Set that URL in the Test Mode dashboard. A stable staging host avoids repeated dashboard edits. For local testing, a temporary HTTPS tunnel can forward to port 3000, but its URL must be updated in Paystack whenever it changes. Paystack cannot call `localhost`. Keep the backend and tunnel running during tests. The adapter verifies the raw body and timestamped `Paystack-Signature` using `PAYSTACK_WEBHOOK_SECRET` when configured. If no separate signing secret is configured, it verifies the older `X-Paystack-Signature` with `PAYSTACK_SECRET_KEY`, even when Paystack sends both headers. Once a signing secret is configured, an invalid timestamped signature cannot fall back to the older header. [Webhook setup and local tunnel instructions](https://paystack.com/docs/v2/developer-tools/integration/webhooks).
 
-The browser return URL is a separate HTTPS page under the approved frontend origin. It never marks a booking paid. In production configuration, its origin must be listed in `CORS_ORIGINS`.
+The browser return URL never marks a booking paid. Production requires a separate HTTPS page whose exact origin is listed in `CORS_ORIGINS`. For a local development or test frontend, `http://localhost:5173` and `http://127.0.0.1:5173` are accepted only when the exact origin is listed in the backend's `CORS_ORIGINS`; an arbitrary HTTP host or different port is rejected. Keep the same frontend hostname through sign-in and the provider return so cookies remain available.
 
 ## Sandbox acceptance run
 

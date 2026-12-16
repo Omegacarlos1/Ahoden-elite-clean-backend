@@ -94,6 +94,20 @@ describe('M05 payment and approval integration', () => {
     expect(booking!.payment_status).to.equal('pending');
   });
 
+  it('accepts a configured local frontend return URL without loosening other HTTP origins', async () => {
+    const localBookingId = await clonePendingBooking('2101-03-06');
+    const path = `/api/v1/bookings/${localBookingId}/payment-attempts`;
+    const rejected = await request(app).post(path).set('Authorization', customerToken)
+      .set('Idempotency-Key', 'm05-local-return-rejected').send({ method: 'momo', returnUrl: 'http://localhost:5174/booking/return' });
+    expect(rejected.status).to.equal(400);
+    expect(rejected.body.error.code).to.equal('RETURN_URL_NOT_ALLOWED');
+    const accepted = await request(app).post(path).set('Authorization', customerToken)
+      .set('Idempotency-Key', 'm05-local-return-accepted').send({ method: 'momo', returnUrl: 'http://localhost:5173/booking/return' });
+    expect(accepted.status).to.equal(201);
+    expect(accepted.body.data.bookingId).to.equal(localBookingId);
+    expect((await db('payment_attempts').where('booking_id', localBookingId)).length).to.equal(1);
+  });
+
   it('rejects bad signatures and mismatched verification, then settles once from independent provider state', async () => {
     const bad = await webhook({ reference }, false);
     expect(bad.status).to.equal(401);

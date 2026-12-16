@@ -552,7 +552,7 @@ paths:
       tags: [Payments]
       operationId: createPaymentAttempt
       summary: Start hosted GHS MoMo or card checkout for an owned pending booking
-      description: Requires customer bearer token and Idempotency-Key. A browser return never settles the booking. Unknown initialization outcomes are reconciled by reference without a blind retry.
+      description: Requires customer bearer token and Idempotency-Key. A browser return never settles the booking. Unknown initialization outcomes are reconciled by reference without a blind retry. In nonproduction, HTTP localhost/127.0.0.1 return URLs require an exact configured CORS origin; production requires HTTPS and an exact configured CORS origin.
       parameters:
         - $ref: '#/components/parameters/BookingId'
         - name: Idempotency-Key

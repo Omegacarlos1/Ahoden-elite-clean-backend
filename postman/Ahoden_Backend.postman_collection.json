@@ -756,7 +756,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"method\":\"momo\",\"returnUrl\":\"https://example.test/payment-return\"}"
+              "raw": "{\"method\":\"momo\",\"returnUrl\":\"http://localhost:5173/payment-return\"}"
             },
             "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payment-attempts"
           },
@@ -793,7 +793,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"method\":\"momo\",\"returnUrl\":\"https://example.test/payment-return\"}"
+              "raw": "{\"method\":\"momo\",\"returnUrl\":\"http://localhost:5173/payment-return\"}"
             },
             "url": "{{baseUrl}}/api/v1/bookings/{{m04BookingId}}/payment-attempts"
           },
