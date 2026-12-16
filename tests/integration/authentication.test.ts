@@ -54,9 +54,25 @@ describe('authentication and authorization integration', () => {
   it('rotates refresh credentials and rejects reuse', async () => {
     const login = await request(app).post('/api/v1/auth/login').send({ email: 'customer-a@example.test', password: 'Strong password 1!' });
     const originalCookies = login.headers['set-cookie'] as unknown as string[];
+    expect(originalCookies.find((cookie) => cookie.startsWith('refresh_token='))).to.include('Path=/api/v1/auth');
+    expect(originalCookies.find((cookie) => cookie.startsWith('refresh_token='))).to.include('HttpOnly');
+    expect(originalCookies.find((cookie) => cookie.startsWith('csrf_token='))).to.include('Path=/;');
+    const bootstrapped = await request(app).get('/api/v1/auth/csrf').set('Cookie', originalCookies);
+    expect(bootstrapped.status).to.equal(200);
+    expect(bootstrapped.headers['cache-control']).to.equal('private, no-store');
     const csrf = /csrf_token=([^;]+)/.exec(originalCookies.join(';'))?.[1]; expect(csrf).to.be.a('string');
+    expect(bootstrapped.body.csrfToken).to.equal(decodeURIComponent(csrf!));
+    expect((await request(app).get('/api/v1/auth/csrf')).status).to.equal(401);
+    expect((await request(app).post('/api/v1/auth/refresh').set('Cookie', originalCookies)).status).to.equal(401);
     const rotated = await request(app).post('/api/v1/auth/refresh').set('Cookie', originalCookies).set('x-csrf-token', decodeURIComponent(csrf!));
     expect(rotated.status).to.equal(200); expect(rotated.headers['set-cookie']).to.have.length(2);
+    expect((await request(app).get('/api/v1/auth/csrf').set('Cookie', originalCookies)).status).to.equal(401);
+    const rotatedCookies = rotated.headers['set-cookie'] as unknown as string[];
+    const rotatedCsrf = /csrf_token=([^;]+)/.exec(rotatedCookies.join(';'))?.[1];
+    const logout = await request(app).post('/api/v1/auth/logout').set('Cookie', rotatedCookies).set('x-csrf-token', decodeURIComponent(rotatedCsrf!));
+    expect(logout.status).to.equal(204);
+    expect((logout.headers['set-cookie'] as unknown as string[]).find((cookie) => cookie.startsWith('csrf_token=; Path=/;'))).to.be.a('string');
+    expect((await request(app).get('/api/v1/auth/csrf').set('Cookie', rotatedCookies)).status).to.equal(401);
     const reused = await request(app).post('/api/v1/auth/refresh').set('Cookie', originalCookies).set('x-csrf-token', decodeURIComponent(csrf!));
     expect(reused.status).to.equal(401); expect(reused.body.error.code).to.equal('REFRESH_REUSED');
   });

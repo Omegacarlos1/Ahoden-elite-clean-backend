@@ -790,6 +790,37 @@ paths:
       responses:
         '200': { description: Rotated session and short-lived access token }
         '401': { description: 'Invalid, expired, revoked, or reused refresh session' }
+  /api/v1/auth/csrf:
+    get:
+      tags: [Authentication]
+      security: []
+      summary: Return the current session CSRF token for a credentialed frontend on a separate hostname.
+      description: Requires both auth cookies; response is private and must not be cached. The refresh cookie remains HttpOnly. Use credentials include and an origin listed in CORS_ORIGINS.
+      responses:
+        '200':
+          description: Current CSRF header value
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [csrfToken]
+                properties: { csrfToken: { type: string } }
+        '401': { description: Missing, expired, rotated, revoked, or disabled session }
+  /api/v1/auth/logout:
+    post:
+      tags: [Authentication]
+      security: []
+      summary: Revoke the refresh session and clear authentication cookies.
+      description: When a refresh cookie is present, requires its matching CSRF cookie value in x-csrf-token. Clears the refresh cookie at /api/v1/auth and CSRF cookies at / and the legacy /api/v1/auth path.
+      parameters:
+        - in: header
+          name: x-csrf-token
+          required: false
+          schema: { type: string }
+      responses:
+        '204': { description: Session ended and cookies cleared }
+        '403': { description: CSRF validation failed }
   /api/v1/auth/me:
     get:
       tags: [Authentication]

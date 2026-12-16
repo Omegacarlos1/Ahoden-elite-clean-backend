@@ -235,6 +235,28 @@
           }
         },
         {
+          "name": "Bootstrap CSRF token - 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CSRF token is present', () => pm.expect(pm.response.json().csrfToken).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('m02CsrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/csrf",
+            "description": "Requires the Postman cookie jar from Login customer - 200. Never export a live CSRF token. Expected 401 without a valid session."
+          }
+        },
+        {
           "name": "Current user - 200",
           "event": [
             {

@@ -36,11 +36,11 @@ function normalizeEmail(value: string): string { return value.trim().toLowerCase
 function bearer(request: Request): string | undefined { const value = request.header('authorization'); return value?.startsWith('Bearer ') ? value.slice(7) : undefined; }
 function cookies(request: Request): Record<string, string> { return Object.fromEntries((request.header('cookie') ?? '').split(';').map((part) => part.trim().split('=').map(decodeURIComponent)).filter((pair) => pair.length === 2) as [string, string][]); }
 function setAuthCookies(response: Response, refresh: string, csrf: string, env: Environment): void {
-  const common = `Max-Age=${env.refreshTokenTtlDays * 86400}; Path=/api/v1/auth; SameSite=Lax${env.nodeEnv === 'production' ? '; Secure' : ''}`;
-  response.append('Set-Cookie', `refresh_token=${encodeURIComponent(refresh)}; HttpOnly; ${common}`);
-  response.append('Set-Cookie', `csrf_token=${encodeURIComponent(csrf)}; ${common}`);
+  const common = `Max-Age=${env.refreshTokenTtlDays * 86400}; SameSite=Lax${env.nodeEnv === 'production' ? '; Secure' : ''}`;
+  response.append('Set-Cookie', `refresh_token=${encodeURIComponent(refresh)}; HttpOnly; Path=/api/v1/auth; ${common}`);
+  response.append('Set-Cookie', `csrf_token=${encodeURIComponent(csrf)}; Path=/; ${common}`);
 }
-function clearAuthCookies(response: Response, env: Environment): void { const suffix = `Path=/api/v1/auth; Max-Age=0; SameSite=Lax${env.nodeEnv === 'production' ? '; Secure' : ''}`; response.append('Set-Cookie', `refresh_token=; HttpOnly; ${suffix}`); response.append('Set-Cookie', `csrf_token=; ${suffix}`); }
+function clearAuthCookies(response: Response, env: Environment): void { const suffix = `Max-Age=0; SameSite=Lax${env.nodeEnv === 'production' ? '; Secure' : ''}`; response.append('Set-Cookie', `refresh_token=; HttpOnly; Path=/api/v1/auth; ${suffix}`); response.append('Set-Cookie', `csrf_token=; Path=/; ${suffix}`); response.append('Set-Cookie', `csrf_token=; Path=/api/v1/auth; ${suffix}`); }
 async function audit(tx: Knex.Transaction, request: Request, action: string, entityType: string, entityId: string, actor?: string, before?: unknown, after?: unknown, reason?: string): Promise<void> {
   await tx('audit_events').insert({ actor_user_id: actor ?? null, action, entity_type: entityType, entity_id: entityId, before_state: before === undefined ? null : JSON.stringify(before), after_state: after === undefined ? null : JSON.stringify(after), reason: reason ?? null, request_id: getRequestId(request) });
 }
@@ -98,6 +98,17 @@ export function createAuthRouter(database: Knex, environment: Environment, deliv
     let recoveryCodes: string[] | undefined;
     if (user.mfa_verified_at === null) { recoveryCodes = Array.from({ length: 8 }, () => randomToken(9)); await database.transaction(async (tx) => { await tx('users').where({ id: user.id }).update({ status: 'active', mfa_verified_at: tx.fn.now() }); await tx('mfa_recovery_codes').insert(recoveryCodes!.map((code) => ({ id: randomUUID(), user_id: user.id, code_hash: digest(code) }))); await audit(tx, request, 'mfa.enabled', 'user', user.id, user.id); }); user.status = 'active'; user.mfa_verified_at = new Date(); }
     const session = await issueSession(user); setAuthCookies(response, session.refresh, session.csrf, environment); response.json({ accessToken: session.accessToken, expiresIn: environment.accessTokenTtlSeconds, user: publicUser(user), ...(recoveryCodes === undefined ? {} : { recoveryCodes }) });
+  } catch (error) { next(error); } });
+
+  router.get('/auth/csrf', async (request, response, next) => { try {
+    response.set('Cache-Control', 'private, no-store');
+    const jar = cookies(request);
+    if (jar.refresh_token === undefined || jar.csrf_token === undefined) throw new AppError(401, 'INVALID_REFRESH', 'Refresh session is invalid.');
+    const session = await database<SessionRow>('auth_sessions').where({ refresh_token_hash: digest(jar.refresh_token) }).first();
+    if (session === undefined || session.used_at !== null || session.revoked_at !== null || session.expires_at <= new Date() || session.csrf_token_hash !== digest(jar.csrf_token)) throw new AppError(401, 'INVALID_REFRESH', 'Refresh session is invalid.');
+    const user = await database<UserRow>('users').where({ id: session.user_id }).first();
+    if (user === undefined || user.status !== 'active') throw new AppError(401, 'INVALID_REFRESH', 'Refresh session is invalid.');
+    response.json({ csrfToken: jar.csrf_token });
   } catch (error) { next(error); } });
 
   router.post('/auth/refresh', async (request, response, next) => { try {
